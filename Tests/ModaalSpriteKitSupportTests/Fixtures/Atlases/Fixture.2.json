@@ -1,0 +1,41 @@
+{
+  "frames": {
+    "second_page.png": {
+      "frame": {
+        "x": 2,
+        "y": 3,
+        "w": 12,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 12,
+        "h": 10
+      }
+    }
+  },
+  "meta": {
+    "app": "make-atlas-fixture.py",
+    "version": "1.0",
+    "image": "Fixture.2.pvr",
+    "format": "RGBA8888",
+    "size": {
+      "w": 16,
+      "h": 16
+    },
+    "scale": "1",
+    "modaal": {
+      "atlas": "Fixture",
+      "page": 2,
+      "premultiplied": true,
+      "colorSpace": "sRGB"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "frames": {
+    "flat.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 20,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 12
+      }
+    },
+    "flat_alias.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 20,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 12
+      }
+    },
+    "padded.png": {
+      "frame": {
+        "x": 31,
+        "y": 15,
+        "w": 10,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 5,
+        "w": 10,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      }
+    },
+    "spun": {
+      "frame": {
+        "x": 1,
+        "y": 15,
+        "w": 16,
+        "h": 28
+      },
+      "rotated": true,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 28
+      }
+    },
+    "spun_padded.png": {
+      "frame": {
+        "x": 1,
+        "y": 33,
+        "w": 8,
+        "h": 14
+      },
+      "rotated": true,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 6,
+        "w": 8,
+        "h": 14
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 26
+      }
+    }
+  },
+  "meta": {
+    "app": "make-atlas-fixture.py",
+    "version": "1.0",
+    "image": "Fixture.1.pvr",
+    "format": "RGBA8888",
+    "size": {
+      "w": 64,
+      "h": 64
+    },
+    "scale": "1",
+    "modaal": {
+      "atlas": "Fixture",
+      "page": 1,
+      "premultiplied": true,
+      "colorSpace": "sRGB"
+    }
+  }
+}

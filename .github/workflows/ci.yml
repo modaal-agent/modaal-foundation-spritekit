@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS — every suite
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test
+        # The same script contributors run locally, so a green CI and a green
+        # checkout mean the same thing. It picks the newest installed iOS
+        # runtime's first available iPhone by UDID rather than naming a device,
+        # because the runner image's device set changes between releases.
+        run: Scripts/test.sh

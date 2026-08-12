@@ -1,0 +1,131 @@
+# modaal-foundation-spritekit
+
+Three Swift packages for SpriteKit games on iOS: geometry and timing helpers, a
+texture-atlas loader with a game audio layer, and SpriteKit hosting for
+[CombineRIBs](https://github.com/modaal-agent/CombineRIBs).
+
+They were written as separate in-tree packages inside a set of iOS app
+templates. They are one versioned package here, and each is a product a consumer
+names on its own.
+
+The non-SpriteKit tier — `ModaalSupport`, `ModaalCombine`, `ModaalTheming`,
+`ModaalDiagnostics`, `ModaalAppServices`, `ModaalRIBsExtensions` — is a separate
+package,
+[modaal-foundation-core](https://github.com/modaal-agent/modaal-foundation-core),
+because SwiftPM resolves one package per repository URL. This package depends on
+it.
+
+## Install
+
+```swift
+// Package.swift
+dependencies: [
+  .package(
+    url: "https://github.com/modaal-agent/modaal-foundation-spritekit.git",
+    .upToNextMinor(from: "0.1.0")),
+],
+targets: [
+  .target(
+    name: "MyGame",
+    dependencies: [
+      .product(name: "ModaalSpriteKitUtils", package: "modaal-foundation-spritekit"),
+      .product(name: "ModaalSpriteKitSupport", package: "modaal-foundation-spritekit"),
+    ]
+  ),
+]
+```
+
+SwiftPM builds only the targets in the dependency closure of the products you
+name, so taking `ModaalSpriteKitUtils` does not compile — or link — CombineRIBs.
+
+**Use `.upToNextMinor(from:)`, not `from:`, while this is a `0.x` line.** Minor
+releases may break API until the package stabilises at `1.0.0`, and SwiftPM does
+not treat `0.x` specially: `from: "0.1.0"` means `0.1.0 ..< 1.0.0`, so it would
+pick up a breaking `0.2.0` on the next resolve. `.upToNextMinor(from: "0.1.0")`
+means `0.1.0 ..< 0.2.0`, and moving to `0.2.0` becomes a deliberate edit against
+the CHANGELOG.
+
+`modaal-foundation-core` is pinned the same way, and it is a *range*, not an
+`exact:`, so a project that also names core directly resolves one copy of it.
+
+## Products
+
+| Product | Depends on | Docs |
+| --- | --- | --- |
+| `ModaalSpriteKitUtils` | — | [docs/ModaalSpriteKitUtils.md](docs/ModaalSpriteKitUtils.md) |
+| `ModaalSpriteKitSupport` | `ModaalSpriteKitUtils`, `ModaalCombine` | [docs/ModaalSpriteKitSupport.md](docs/ModaalSpriteKitSupport.md) |
+| `ModaalSpriteKitRIBs` | `ModaalSpriteKitUtils`, CombineRIBs | [docs/ModaalSpriteKitRIBs.md](docs/ModaalSpriteKitRIBs.md) |
+
+**`ModaalSpriteKitUtils`** — arithmetic operators on `CGSize`, `CGPoint`,
+`CGVector` and `CGRect` (including `UnitPoint` multiplication, so layout reads as
+fractions of a reference size); breadth-first node search by name; a shared
+offscreen renderer for flattening a node subtree into a texture, with
+texture cropping and pixel-snapping helpers; and nineteen easing curves as
+`SKActionTimingFunction` values, applied through `SKAction.withTimingFunction`.
+No package dependencies.
+
+**`ModaalSpriteKitSupport`** — a TexturePacker-format atlas loader that reads
+from **any** bundle, which `SKTextureAtlas(named:)` cannot do; it vends rotated
+and trimmed sprites as nodes of their authored size, and its errors name the
+file and the fix. Plus a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
+with persisted volumes and injectable collaborators), a touch-handling `Button`
+node with per-state textures, `SceneMetrics` for laying out against unit points
+and the safe area, and runtime font registration for fonts shipped in a package.
+
+**`ModaalSpriteKitRIBs`** — `BaseScene` with a lifecycle publisher and
+safe-area-aware layout; `SceneNavigator`, the `UIViewController` that owns the
+`SKView`, behind the `SceneNavigable` protocol routers actually depend on;
+`SceneRouting` / `NodeRouting` for the two RIB shapes; and the `Router`
+operations for attaching a child RIB as a scene or as a node in the right order.
+
+## Platforms
+
+`.iOS(.v16)`, declared package-wide. Every module imports SpriteKit and two of
+the three also import UIKit, so there is no watchOS lane here — unlike
+`modaal-foundation-core`, which advertises two watch-consumable products.
+
+## Concurrency
+
+`swift-tools-version:5.9`, with complete concurrency checking enabled as
+warnings on every target (`.enableExperimentalFeature("StrictConcurrency")`).
+Language mode does not propagate through `import` — a Swift 6 consumer can use
+this package regardless — but annotations do, which is why the checking is on
+from the first commit rather than added later.
+
+At `0.1.0` the checking reports **97 warnings**, spread across all three modules
+and their test targets: SpriteKit's main-actor isolation reached from
+synchronous nonisolated code, non-`Sendable` captures, and static properties of
+non-`Sendable` type. The atlas types (`AtlasFrame`, `AtlasNameMap`,
+`LoadedAtlas`, `TextureAtlasLoader`) are already `Sendable`, because loading is
+meant to happen off the main thread. CI does not fail on these warnings; when the
+count reaches zero it will.
+
+## Tests
+
+`xcodebuild test` against an iOS Simulator destination — the suites use Quick
+and Nimble, which need a simulator host. [`Scripts/test.sh`](Scripts/test.sh)
+picks an available simulator and runs them; CI runs the same file.
+
+```sh
+Scripts/test.sh
+
+# or against a specific device
+TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
+```
+
+195 tests across three suites. The texture-atlas fixture they read is generated
+by [`Scripts/make-atlas-fixture.py`](Scripts/make-atlas-fixture.py), not
+hand-authored — see [docs/ModaalSpriteKitSupport.md](docs/ModaalSpriteKitSupport.md).
+
+Quick and Nimble are test-target dependencies. SwiftPM does not resolve a
+non-root package's test dependencies, so a project that consumes this package
+does not fetch them.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Release history is in
+[CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party attributions are in [NOTICE](NOTICE).

@@ -1,0 +1,240 @@
+# ModaalSpriteKitSupport
+
+A texture-atlas loader that reads from any bundle, a game audio pair (music and
+effects), a touchable `Button` node, scene layout metrics, and font
+registration.
+
+```swift
+.product(name: "ModaalSpriteKitSupport", package: "modaal-foundation-spritekit")
+```
+
+Depends on `ModaalSpriteKitUtils` and on `ModaalCombine` from
+[modaal-foundation-core](https://github.com/modaal-agent/modaal-foundation-core).
+
+## Texture atlases
+
+```swift
+public struct AtlasDescriptor: Sendable {
+  public init(name: String, bundle: Bundle, subdirectory: String? = "Atlases")
+}
+
+public protocol TextureAtlasLoading {
+  func loadAtlas(_ descriptor: AtlasDescriptor) throws -> LoadedAtlas
+}
+
+public protocol LoadedAtlas: AnyObject, Sendable {
+  var name: String { get }
+  var textureNames: Set<String> { get }
+  var pageTextures: [SKTexture] { get }
+  func spriteNode(for name: String) -> AtlasSpriteNode?
+  func texture(named name: String) -> SKTexture?
+  func frame(for name: String) -> AtlasFrame?
+}
+```
+
+**`bundle` is the reason this exists.** `SKTextureAtlas(named:)` resolves against
+`Bundle.main` and has no bundle-taking overload, so an atlas compiled into a
+Swift package's resource bundle is never found: it comes back empty and every
+sprite draws as a red X. `AtlasDescriptor` takes the bundle, so artwork can live
+in `.module` beside the code that uses it.
+
+The format is a TexturePacker export: `<Name>.<page>.pvr` pages next to
+`<Name>.<page>.json` name maps, numbered from 1. Pages must be **uncompressed
+RGBA8888 PVR v3, premultiplied, sRGB** — anything else throws rather than
+drawing wrong.
+
+```swift
+let atlas = try TextureAtlasLoader().loadAtlas(
+  AtlasDescriptor(name: "Sprites", bundle: .module))
+
+scene.addChild(atlas.spriteNode(for: "hero_idle")!)
+preloader.preload(textures: atlas.pageTextures) { /* splash gate opens */ }
+```
+
+### `spriteNode(for:)` is the primary accessor
+
+```swift
+public final class AtlasSpriteNode: SKNode {
+  public let logicalSize: CGSize
+  public let spriteName: String
+  public let imageNode: SKSpriteNode
+
+  public func tint(_ color: SKColor, blend: CGFloat = 1) -> AtlasSpriteNode
+  public func resize(to size: CGSize) -> AtlasSpriteNode
+}
+```
+
+`SKTexture(rect:in:)` slices axis-aligned rects only. SpriteKit exposes no
+rotated variant and no texture-coordinate hook, so a **rotated** sprite cannot be
+handed back as an `SKTexture` without un-rotating its pixels — which would give
+each rotated sprite its own texture, break batching, and pay for the page twice.
+
+So a vended sprite is a *node* of the sprite's authored size, with rotation and
+trim applied to `imageNode` one level down. Setting `zRotation`, `position` or
+`xScale` on the returned node composes normally; the packer's ∓90° is not on it.
+
+`texture(named:)` is the cheap path and returns `nil` for a rotated or trimmed
+sprite — never a wrong image. Both accessors read the same table, so the choice
+is per sprite, not per atlas. There are `RawRepresentable` overloads of all three
+accessors, so a `String`-backed enum of sprite names works directly.
+
+### Errors name the file and the fix
+
+`TextureAtlasError` is thrown, never fatal — resource loading is a gate the app
+has to get through, and a game with missing sprites is a bug while a game that
+never leaves its splash screen is dead. Each case names the file, sprite or
+setting at fault: `atlasNotFound`, `unreadable`, `malformedMap`,
+`unsupportedPage`, `pageSizeMismatch`, `frameOutOfBounds`, `duplicateName`,
+`unsupportedPivot`, `unsupportedPageColor`. Its `description` says what to check.
+
+### Preloading
+
+```swift
+public protocol TexturePreloading {
+  func preload(atlasesNamed names: [String], completion: @escaping () -> Void)
+  func preload(atlases: [SKTextureAtlas], completion: @escaping () -> Void)
+  func preload(textures: [SKTexture], completion: @escaping () -> Void)
+}
+```
+
+`TextureAtlasPreloader` implements it. Hand it `LoadedAtlas.pageTextures` so the
+GPU upload is paid behind the splash rather than on the frame that first draws a
+sprite.
+
+### The fixture is generated, not hand-authored
+
+The atlas the suite reads is checked in under
+`Tests/ModaalSpriteKitSupportTests/Fixtures`, but it comes from
+[`Scripts/make-atlas-fixture.py`](../Scripts/make-atlas-fixture.py). The tests
+assert that a vended sprite renders **byte-identical** to its source PNG, and an
+assertion like that is worth something only if the fixture's geometry is
+something a reader can check — a committed binary blob would agree with whatever
+the loader happens to do. The script's docstring lists which property of the
+fixture each test depends on.
+
+## Audio
+
+Music and effects are separate protocols because they are separate problems:
+effects are many, short and overlapping; music is one, long, and has to survive
+interruptions, backgrounding and a headphone unplug.
+
+```swift
+public protocol MusicPlaying: AnyObject {
+  var currentVolume: Float { get }
+  var volumePublisher: AnyPublisher<Float, Never> { get }
+  var isPlaying: Bool { get }
+  func play(url: URL, loop: Bool, fadeIn: TimeInterval)
+  func stop()
+  func setVolume(_ volume: Float)
+}
+
+public protocol SoundEffectsPlaying: AnyObject {
+  var currentVolume: Float { get }
+  var volumePublisher: AnyPublisher<Float, Never> { get }
+  func preload(_ effects: [any SoundEffect])
+  func play(_ effect: any SoundEffect)
+  func setVolume(_ volume: Float)
+}
+```
+
+`BackgroundMusicPlayer` and `SoundEffectsPlayer` implement them. Both persist
+their volume to `UserDefaults` and publish it, so a settings screen reflects the
+stored value without holding it itself. Every collaborator is injected —
+`makePlayer`, `audioSession`, `notificationCenter`, `userDefaults` — so a suite
+never touches the process-wide `AVAudioSession`.
+
+```swift
+enum GameSound: String, CaseIterable, SoundEffect {
+  case tap, score
+
+  var url: URL { Bundle.module.url(forResource: rawValue, withExtension: "caf")! }
+  var playerCount: Int { self == .tap ? 4 : 1 }
+}
+
+effects.preload(GameSound.allCases)
+effects.play(GameSound.tap)
+```
+
+- **`playerCount` is a budget.** One `AVAudioPlayer` can only be playing once, so
+  a tap sound fired faster than it finishes needs several. Every player is
+  decoded and held in memory.
+- **A play with no free player is dropped, not stolen.** Cutting a sound off
+  mid-playback is more noticeable than a missing repeat.
+- **Effects that fail to load are skipped.** Playing them is a no-op rather than
+  a crash.
+- **`AmbientAudioSession` uses the ambient category** — mixes with other apps'
+  audio and honours the ringer switch. A game that must be heard over the silent
+  switch wants `.playback` instead, which is a product decision, so it is a
+  different `AudioSessionActivating` rather than a flag.
+
+## `Button`
+
+```swift
+public final class Button: SKSpriteNode {
+  public enum State { case normal, highlighted, disabled }
+  public enum ResizeMode: Equatable { … }
+
+  public var action: (() -> Void)?
+  public var touchBounds: CGRect?
+  public var backgroundShadow: SKSpriteNode?
+  public var hidesShadowOnHighlighted: Bool
+  public var resizeMode: ResizeMode
+  public var animationDuration: TimeInterval
+  public private(set) var state: State
+  public var statePublisher: AnyPublisher<State, Never> { get }
+  public var isEnabled: Bool
+
+  public init(texture: SKTexture?, size: CGSize, action: (() -> Void)? = nil)
+  public func setTexture(_ texture: SKTexture?, forState state: State)
+  public func setContentSize(_ size: CGSize)
+}
+```
+
+A touch-handling sprite with per-state textures and a state publisher. Set
+`touchBounds` to accept touches outside the sprite's own frame — the usual case
+is a small glyph that needs a finger-sized target.
+
+## `SceneMetrics`
+
+```swift
+public struct SceneMetrics: Equatable {
+  public let sceneSize: CGSize
+  public let anchorPoint: CGPoint
+  public let safeArea: CGRect
+
+  public init(scene: SKScene, safeArea: CGRect? = nil)
+
+  public var frame: CGRect { get }
+  public func position(at unitPoint: UnitPoint) -> CGPoint
+  public func safeAreaPosition(at unitPoint: UnitPoint) -> CGPoint
+  public func position(at unitPoint: UnitPoint, in rect: CGRect) -> CGPoint
+}
+```
+
+Layout against unit points instead of coordinates, with the scene's
+`anchorPoint` already folded in, so the same code lands correctly whether the
+scene's origin is bottom-left (the SpriteKit default) or centred.
+`safeAreaPosition(at:)` is the same lookup inside the safe area — that is where
+anything tappable near an edge belongs.
+
+## Fonts
+
+```swift
+public protocol FontRegistering {
+  func register(fontsAt urls: [URL]) throws
+  func registerFonts(in bundle: Bundle, extensions: [String]) throws
+}
+
+public struct FontLoader: FontRegistering {}
+```
+
+Fonts in an app target are listed in `Info.plist` and registered by the system.
+Fonts inside an SPM resource bundle are not — nothing registers them, so
+`UIFont(name:size:)` returns `nil` and `SKLabelNode` silently falls back to
+Helvetica. Registering explicitly, early, is the fix.
+
+`register(fontsAt:)` throws `FontRegistrationError.registrationFailed(url:underlying:)`
+on the first file Core Text rejects; a font that is already registered counts as
+success, because re-registration happens whenever a resource bundle is loaded
+twice. `registerFonts(in:extensions:)` throws `.noFontsFound(bundle:)` when the
+bundle holds no file with a matching extension.

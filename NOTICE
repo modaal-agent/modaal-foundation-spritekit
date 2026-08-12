@@ -1,0 +1,29 @@
+modaal-foundation-spritekit
+Copyright (c) 2026 Modaal.dev
+
+This product is licensed under the MIT License. See LICENSE for the full text.
+
+--------------------------------------------------------------------------------
+Third-party code included in this repository
+--------------------------------------------------------------------------------
+
+None. Every source file in Sources/, Tests/ and Scripts/ is original to this
+repository and carries the Modaal.dev copyright header.
+
+--------------------------------------------------------------------------------
+Third-party packages resolved at build time
+--------------------------------------------------------------------------------
+
+No source from these is copied into this repository; SwiftPM fetches them from
+the URLs in Package.swift. Their own licenses govern their use.
+
+  modaal-foundation-core — https://github.com/modaal-agent/modaal-foundation-core
+    — MIT. Linked by ModaalSpriteKitSupport, for the ModaalCombine product.
+
+  CombineRIBs — https://github.com/modaal-agent/CombineRIBs — Apache License 2.0
+    Linked by ModaalSpriteKitRIBs.
+
+  Quick — https://github.com/Quick/Quick — Apache License 2.0
+  Nimble — https://github.com/Quick/Nimble — Apache License 2.0
+    Test targets only. SwiftPM does not resolve a non-root package's test
+    dependencies, so a project consuming this package does not fetch them.
