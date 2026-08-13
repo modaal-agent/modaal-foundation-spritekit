@@ -193,6 +193,18 @@ public extension CGPoint {
     sqrt(lengthSquared())
   }
 
+  /// The straight-line distance to another point.
+  func distance(to point: CGPoint) -> CGFloat {
+    (point - self).length()
+  }
+
+  /// The squared distance to another point — for comparisons ("which is
+  /// closer?", "within radius r?") it gives the same answer as `distance(to:)`
+  /// with the square root skipped; compare against `r * r`.
+  func distanceSquared(to point: CGPoint) -> CGFloat {
+    (point - self).lengthSquared()
+  }
+
   /// The unit vector in this point's direction, or `.zero` for the origin
   /// (dividing by a zero length would otherwise yield `NaN` coordinates that
   /// silently propagate into node positions).

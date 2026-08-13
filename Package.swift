@@ -22,8 +22,8 @@ let strictConcurrency: [SwiftSetting] = [
   .enableExperimentalFeature("StrictConcurrency")
 ]
 
-// iOS only: every module imports SpriteKit, and two of the three also import
-// UIKit. There is no watchOS lane here, unlike modaal-foundation-core.
+// iOS only: every module imports SpriteKit and UIKit. There is no watchOS lane
+// here, unlike modaal-foundation-core.
 let package = Package(
   name: "ModaalFoundationSpriteKit",
   platforms: [
@@ -48,9 +48,9 @@ let package = Package(
   targets: [
     // MARK: - ModaalSpriteKitUtils
 
-    // No package dependencies, deliberately: SpriteKit and CoreGraphics only,
-    // so a project that wants the geometry and timing helpers resolves nothing
-    // else to get them.
+    // No package dependencies, deliberately: system frameworks only (SpriteKit,
+    // CoreGraphics, UIKit), so a project that wants the geometry and timing
+    // helpers resolves nothing else to get them.
     .target(
       name: "ModaalSpriteKitUtils",
       swiftSettings: strictConcurrency

@@ -55,8 +55,8 @@ itself.
 is a breaking release (see [Releases](#7-releases)) with a CHANGELOG entry that
 says which product needed it and why.
 
-There is no watchOS floor and no watchOS lane: every module imports SpriteKit,
-and two of the three import UIKit.
+There is no watchOS floor and no watchOS lane: every module imports SpriteKit
+and UIKit.
 
 ## 5. Concurrency: the warning count only goes down
 

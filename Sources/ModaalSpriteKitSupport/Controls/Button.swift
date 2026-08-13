@@ -23,7 +23,12 @@ import UIKit
 ///
 /// Set `isUserInteractionEnabled` on ancestors as usual; this node sets its
 /// own.
-public final class Button: SKSpriteNode {
+///
+/// The button registers itself as an accessibility element with the `.button`
+/// trait. The caller supplies what only it knows: `accessibilityLabel` (the
+/// localized name VoiceOver reads) and `accessibilityIdentifier` (the stable
+/// handle UI automation addresses, unchanged by copy edits or localization).
+public final class Button: SKSpriteNode, UIAccessibilityIdentification {
 
   public enum State {
     case normal
@@ -90,6 +95,13 @@ public final class Button: SKSpriteNode {
     super.init(texture: nil, color: .clear, size: size)
 
     isUserInteractionEnabled = true
+
+    // SpriteKit draws pixels, not views, so nothing about a button is visible
+    // to VoiceOver — or to any UI automation — unless the node says so. A game
+    // whose entire interface is these controls is otherwise unreachable.
+    isAccessibilityElement = true
+    accessibilityTraits = .button
+
     textures[.normal] = texture
 
     content.texture = texture
@@ -115,6 +127,25 @@ public final class Button: SKSpriteNode {
   /// Resize the artwork without changing the node's declared `size`.
   public func setContentSize(_ size: CGSize) {
     content.size = size
+  }
+
+  // MARK: - Accessibility
+
+  /// Stable handle for UI automation. `SKNode` does not adopt
+  /// `UIAccessibilityIdentification`, so without this property a control can
+  /// only be addressed by its localized label — which changes with every copy
+  /// edit and every language.
+  public var accessibilityIdentifier: String?
+
+  /// The hit area, in screen coordinates.
+  ///
+  /// Computed rather than stored: the button moves and resizes on every layout
+  /// pass, and a stored frame would be stale by a rotation. Reported as the
+  /// *touch* area rather than the artwork, so what VoiceOver activates is what
+  /// a finger would hit.
+  public override var accessibilityFrame: CGRect {
+    get { screenRect(of: hitRect) ?? .zero }
+    set { super.accessibilityFrame = newValue }
   }
 
   // MARK: - Touches
@@ -207,6 +238,21 @@ public final class Button: SKSpriteNode {
   }
 
   private func applyState() {
+    // Assigned rather than answered from an overridden getter: SpriteKit's
+    // accessibility container reads the stored property when it collects the
+    // scene's elements, so a computed override is simply not consulted and a
+    // disabled — often invisible — control stays focusable.
+    //
+    // And the list is *cached*: without the notification, iOS keeps offering
+    // the controls it collected last time, so VoiceOver still lands on a
+    // button hidden behind a modal panel. Posted only on the enabled/disabled
+    // edge — one per press would be an announcement storm.
+    let isNowAccessible = state != .disabled
+    if isAccessibilityElement != isNowAccessible {
+      isAccessibilityElement = isNowAccessible
+      UIAccessibility.post(notification: .layoutChanged, argument: nil)
+    }
+
     // Double optional on purpose: a missing entry means "no artwork for this
     // state, use the normal one", while an entry holding nil means "this state
     // is deliberately blank".

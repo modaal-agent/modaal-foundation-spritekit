@@ -68,6 +68,12 @@ final class CoordinateArithmeticsSpec: QuickSpec {
         expect(CGPoint(x: 3, y: 4).lengthSquared()) == 25
         expect(CGPoint(x: 3, y: 4).length()) == 5
       }
+      it("measures distance between points") {
+        expect(CGPoint(x: 1, y: 2).distance(to: CGPoint(x: 4, y: 6))) == 5
+        expect(CGPoint(x: 4, y: 6).distance(to: CGPoint(x: 1, y: 2))) == 5
+        expect(CGPoint(x: 1, y: 2).distance(to: CGPoint(x: 1, y: 2))) == 0
+        expect(CGPoint(x: 1, y: 2).distanceSquared(to: CGPoint(x: 4, y: 6))) == 25
+      }
       it("normalizes to a unit vector") {
         let sut = CGPoint(x: 3, y: 4).normalized()
         expect(sut.x).to(beCloseTo(0.6))

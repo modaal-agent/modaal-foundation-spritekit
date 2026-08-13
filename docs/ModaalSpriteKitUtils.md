@@ -31,9 +31,11 @@ Three conventions decide what is defined:
 - **Nothing here mutates SpriteKit state.** These are value operations on
   CoreGraphics types; they do not touch nodes.
 
-`CGPoint` additionally has `lengthSquared()`, `length()`, `normalized()`, and
-`isEqualRounded(to:)` for comparing positions that have been through a
-transform.
+`CGPoint` additionally has `lengthSquared()`, `length()`, `normalized()`,
+`distance(to:)` and `distanceSquared(to:)` — the squared forms answer "which is
+closer?" and "within radius `r`?" (compare against `r * r`) without the square
+root — and `isEqualRounded(to:)` for comparing positions that have been through
+a transform.
 
 ## Node search
 
@@ -52,6 +54,23 @@ encode the node's depth.
 `searchNode` returns the shallowest match — with two nodes of the same name at
 different depths, the nearer one wins. `searchNodes` returns every match in
 breadth-first order.
+
+## Accessibility geometry
+
+```swift
+public extension SKNode {
+  func screenRect(of rect: CGRect) -> CGRect?
+}
+```
+
+The rect an `accessibilityFrame` wants: a rect in the node's own coordinates,
+converted node → scene → view → screen. The scene-to-view step flips the y axis
+and applies the scene's scale mode; doing that arithmetic by hand is correct
+only for `.resizeFill` at anchor `(0.5, 0.5)` and silently wrong everywhere
+else, which is why this goes through `convertPoint(toView:)`. Returns `nil`
+when the node is not in a presented scene. The result is the axis-aligned
+bounding box, since accessibility frames are axis-aligned even when the node is
+rotated.
 
 ## Rasterization
 
@@ -103,9 +122,12 @@ boundary rather than being resampled across two.
 
 ```swift
 public enum SpriteKitTimingFunctions {
-  public static let easeLinear: SKActionTimingFunction
-  public static let easeInQuad, easeOutQuad, easeInOutQuad: SKActionTimingFunction
-  // …and the in/out/inOut triple for Cubic, Quart, Quint, Sine and Elastic.
+  public typealias Curve = @Sendable (Float) -> Float
+
+  public static let easeLinear: Curve
+  public static let easeInQuad, easeOutQuad, easeInOutQuad: Curve
+  // …and the in/out/inOut triple for Cubic, Quart, Quint, Sine, Elastic,
+  // Back and Bounce.
 }
 
 public extension SKAction {
@@ -116,9 +138,11 @@ public extension SKAction {
 
 SpriteKit ships four timing modes (`linear`, `easeIn`, `easeOut`,
 `easeInEaseOut`) and no way to pick a sharper or softer curve.
-These are nineteen named curves — the in/out/inOut triple for quadratic, cubic,
-quartic, quintic, sine and elastic, plus `easeLinear` — as
-`SKActionTimingFunction` values you assign with `withTimingFunction`.
+These are twenty-five named curves — the in/out/inOut triple for quadratic,
+cubic, quartic, quintic, sine, elastic, back and bounce, plus `easeLinear` —
+you assign with `withTimingFunction`. Each is a `Curve`, a `@Sendable`
+refinement of `SKActionTimingFunction` that converts implicitly wherever the
+SpriteKit type is expected.
 
 **`withTimingMode` and `withTimingFunction` return a copy.** `timingMode` is a
 mutable property on a reference type, so setting it on a shared action retimes
@@ -132,6 +156,9 @@ node.run(.sequence([
 ]))
 ```
 
-The elastic curves leave the `0...1` range on purpose — that overshoot is the
-effect. Every other curve stays inside it and increases monotonically, and the
-suite asserts both, along with every curve starting at 0 and ending at 1.
+The elastic and back curves leave the `0...1` range on purpose — that overshoot
+is the effect (`easeOutBack` is the classic pop-in). The bounce curves stay
+inside `0...1` but rebound off their resting value rather than increasing
+monotonically. Every other curve stays inside the range and increases
+monotonically, and the suite asserts each family's contract, along with every
+curve starting at 0 and ending at 1.

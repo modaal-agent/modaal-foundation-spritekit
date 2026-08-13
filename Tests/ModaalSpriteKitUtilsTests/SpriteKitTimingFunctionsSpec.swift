@@ -37,7 +37,21 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
       ("easeInOutElastic", SpriteKitTimingFunctions.easeInOutElastic),
     ]
 
-    let allCurves = boundedCurves + elasticCurves
+    // Overshoot outside `0...1` like elastic, so they share its exemptions.
+    let backCurves: [(name: String, function: SKActionTimingFunction)] = [
+      ("easeInBack", SpriteKitTimingFunctions.easeInBack),
+      ("easeOutBack", SpriteKitTimingFunctions.easeOutBack),
+      ("easeInOutBack", SpriteKitTimingFunctions.easeInOutBack),
+    ]
+
+    // Bounded like the plain curves, but rebounding, so not monotonic.
+    let bounceCurves: [(name: String, function: SKActionTimingFunction)] = [
+      ("easeInBounce", SpriteKitTimingFunctions.easeInBounce),
+      ("easeOutBounce", SpriteKitTimingFunctions.easeOutBounce),
+      ("easeInOutBounce", SpriteKitTimingFunctions.easeInOutBounce),
+    ]
+
+    let allCurves = boundedCurves + elasticCurves + backCurves + bounceCurves
 
     context("every curve") {
       it("starts at 0 and ends at 1") {
@@ -58,9 +72,9 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
       }
     } // context("every curve")
 
-    context("non-elastic curves") {
+    context("bounded curves") {
       it("stay within 0...1") {
-        for curve in boundedCurves {
+        for curve in boundedCurves + bounceCurves {
           for step in 0...100 {
             let t = Float(step) / 100
             let value = curve.function(t)
@@ -70,6 +84,7 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
         }
       }
       it("increase monotonically") {
+        // Bounce is deliberately absent: rebounding is its effect.
         for curve in boundedCurves {
           var previous = curve.function(0)
           for step in 1...100 {
@@ -79,7 +94,7 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
           }
         }
       }
-    } // context("non-elastic curves")
+    } // context("bounded curves")
 
     context("curve shapes") {
       it("eases in below the diagonal") {
@@ -90,6 +105,8 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
           SpriteKitTimingFunctions.easeInQuart,
           SpriteKitTimingFunctions.easeInQuint,
           SpriteKitTimingFunctions.easeInSine,
+          SpriteKitTimingFunctions.easeInBack,
+          SpriteKitTimingFunctions.easeInBounce,
         ]
         for curve in easeIn {
           expect(curve(0.25)) < 0.25
@@ -104,6 +121,8 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
           SpriteKitTimingFunctions.easeOutQuart,
           SpriteKitTimingFunctions.easeOutQuint,
           SpriteKitTimingFunctions.easeOutSine,
+          SpriteKitTimingFunctions.easeOutBack,
+          SpriteKitTimingFunctions.easeOutBounce,
         ]
         for curve in easeOut {
           expect(curve(0.25)) > 0.25
@@ -120,6 +139,8 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
           SpriteKitTimingFunctions.easeInOutQuart,
           SpriteKitTimingFunctions.easeInOutQuint,
           SpriteKitTimingFunctions.easeInOutSine,
+          SpriteKitTimingFunctions.easeInOutBack,
+          SpriteKitTimingFunctions.easeInOutBounce,
         ]
         for curve in easeInOut {
           expect(curve(0.5)).to(beCloseTo(0.5, within: 0.0001))
@@ -148,6 +169,39 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
         expect(minimum) < 0
       }
     } // context("elastic curves")
+
+    context("back curves") {
+      it("overshoots the end on the way out — that is the pop") {
+        var maximum: Float = 0
+        for step in 0...100 {
+          maximum = max(maximum, SpriteKitTimingFunctions.easeOutBack(Float(step) / 100))
+        }
+        expect(maximum) > 1
+      }
+      it("pulls back below zero on the way in") {
+        var minimum: Float = 0
+        for step in 0...100 {
+          minimum = min(minimum, SpriteKitTimingFunctions.easeInBack(Float(step) / 100))
+        }
+        expect(minimum) < 0
+      }
+    } // context("back curves")
+
+    context("bounce curves") {
+      it("reaches the end early, then rebounds off it") {
+        // The first arc touches 1 at t = 1/2.75, then the curve falls back to
+        // 0.75 before climbing again — the rebound is the effect.
+        expect(SpriteKitTimingFunctions.easeOutBounce(1 / 2.75)).to(beCloseTo(1, within: 0.001))
+        expect(SpriteKitTimingFunctions.easeOutBounce(1.5 / 2.75)).to(beCloseTo(0.75, within: 0.001))
+      }
+      it("mirrors the out curve on the way in") {
+        for step in 0...100 {
+          let t = Float(step) / 100
+          expect(SpriteKitTimingFunctions.easeInBounce(t))
+            .to(beCloseTo(1 - SpriteKitTimingFunctions.easeOutBounce(1 - t), within: 0.0001))
+        }
+      }
+    } // context("bounce curves")
 
     context("applied to an action") {
       it("returns a copy, leaving the original untimed") {

@@ -25,7 +25,49 @@ final class ButtonSpec: QuickSpec {
         expect(makeSUT().state) == .normal
         expect(makeSUT().isEnabled) == true
       }
+      it("registers as an accessibility element with the button trait") {
+        // Sprites are invisible to VoiceOver and to UI automation unless the
+        // node opts in; a control that does not is unreachable interface.
+        let sut = makeSUT()
+        expect(sut.isAccessibilityElement) == true
+        expect(sut.accessibilityTraits.contains(.button)) == true
+      }
+      it("carries an automation identifier") {
+        let sut = makeSUT()
+        sut.accessibilityIdentifier = "settings.close"
+        expect(sut.accessibilityIdentifier) == "settings.close"
+      }
     } // context("construction")
+
+    context("accessibility frame") {
+      it("is zero off screen — there is no screen to be in") {
+        expect(makeSUT().accessibilityFrame) == .zero
+      }
+      it("reports the touch area in screen coordinates when presented") {
+        let hostSize = CGSize(width: 320, height: 480)
+        let view = SKView(frame: CGRect(origin: .zero, size: hostSize))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: hostSize))
+        window.addSubview(view)
+        window.isHidden = false
+        let scene = SKScene(size: hostSize)
+        scene.scaleMode = .resizeFill
+        view.presentScene(scene)
+
+        let sut = makeSUT()
+        sut.position = CGPoint(x: 160, y: 240)
+        scene.addChild(sut)
+
+        // The 100x50 hit area centred on (160, 240) spans (110, 215)-(210, 265)
+        // in the scene; view coordinates flip y, so the top edge lands at
+        // 480 - 265 = 215.
+        let frame = sut.accessibilityFrame
+        expect(frame.origin.x).to(beCloseTo(110))
+        expect(frame.origin.y).to(beCloseTo(215))
+        expect(frame.width).to(beCloseTo(100))
+        expect(frame.height).to(beCloseTo(50))
+        _ = window
+      }
+    } // context("accessibility frame")
 
     context("a tap") {
       it("highlights on press and fires on release inside") {
@@ -153,6 +195,18 @@ final class ButtonSpec: QuickSpec {
 
         expect(sut.state) == .normal
         expect(sut.isEnabled) == true
+      }
+      it("leaves the accessibility tree while disabled") {
+        // The stored property must be assigned, not answered from a computed
+        // override — SpriteKit's container reads the stored value when it
+        // collects the scene's elements, so an override is never consulted.
+        let sut = makeSUT()
+
+        sut.isEnabled = false
+        expect(sut.isAccessibilityElement) == false
+
+        sut.isEnabled = true
+        expect(sut.isAccessibilityElement) == true
       }
     } // context("disabled")
 

@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.1.1] — 2026-08-12
+
+Additive, source-compatible. Everything here came out of the first external
+build sessions on these modules: each addition is something a real game had to
+write by hand, harvested and generalized.
+
+### Added
+
+- **`Slider`** (`ModaalSpriteKitSupport`) — `Button`'s sibling: a continuous
+  `0...1` control that draws its own track, fill and thumb. The drag is tracked
+  by touch identity, tapping anywhere on the strip jumps the thumb there, the
+  value emits *during* the drag rather than on release, the whole node `size`
+  is the touch target, and a cancelled touch does not leave the thumb stuck.
+  `setValue(_:notify:)` defaults to quiet so a settings panel can seed the
+  thumb without echoing into the service that stored the value.
+- **Accessibility on the controls.** `Button` and `Slider` now register with
+  VoiceOver and UI automation out of the box: accessibility elements with the
+  `.button` / `.adjustable` traits, `accessibilityFrame` computed from the
+  touch area in screen coordinates on every read, removal from the
+  accessibility tree while disabled (with the `.layoutChanged` notification the
+  cached element list requires), and an `accessibilityIdentifier` property via
+  `UIAccessibilityIdentification`, which `SKNode` does not otherwise adopt.
+  VoiceOver reads `Slider` as a percentage and moves it 10% per swipe.
+- **`SKNode.screenRect(of:)`** (`ModaalSpriteKitUtils`) — the node-to-screen
+  conversion an `accessibilityFrame` needs: node → scene → view (y flip, scale
+  mode) → screen, via `convertPoint(toView:)` rather than arithmetic that is
+  only correct for `.resizeFill` at a centred anchor. Returns `nil` off screen.
+- **`ThemedLabel`** (`ModaalSpriteKitSupport`) — the `SKLabelNode` subclass
+  that renders the `UIFont` it was given by drawing from `attributedText`,
+  instead of the `fontNamed:` PostScript lookup that falls back to Times New
+  Roman without saying anything. Owns `displayText`, `pointSize` and
+  `displayColor`; the inherited `text`, `fontSize` and `fontColor` are inert on
+  it, and the class comment says so.
+- **Back and bounce easing** (`ModaalSpriteKitUtils`) — the family grows from
+  nineteen curves to twenty-five: `easeInBack` / `easeOutBack` /
+  `easeInOutBack` (overshoot, like elastic — `easeOutBack` is the classic
+  pop-in) and `easeInBounce` / `easeOutBounce` / `easeInOutBounce` (bounded,
+  rebounding). Same naming idiom, same endpoint guarantees, same test coverage
+  per family.
+- **`CGPoint.distance(to:)` and `distanceSquared(to:)`**
+  (`ModaalSpriteKitUtils`) — alongside the existing `length` pair; the squared
+  form answers "within radius r?" without the square root.
+
+### Changed
+
+- `ModaalSpriteKitUtils` now imports UIKit (for `screenRect(of:)`), so all
+  three modules do. It still has no package dependencies.
+- The timing-curve statics are typed `SpriteKitTimingFunctions.Curve`, a new
+  `@Sendable (Float) -> Float` typealias, instead of the non-`Sendable`
+  `SKActionTimingFunction`. Source-compatible — `Curve` converts implicitly
+  wherever an `SKActionTimingFunction` is expected — and it removes the
+  concurrency warning each of the stored curves carried.
+
 ## [0.1.0] — 2026-08-12
 
 First public release. Three products, previously three separate in-tree packages

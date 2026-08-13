@@ -1,8 +1,8 @@
 # ModaalSpriteKitSupport
 
 A texture-atlas loader that reads from any bundle, a game audio pair (music and
-effects), a touchable `Button` node, scene layout metrics, and font
-registration.
+effects), the touchable `Button` and `Slider` controls, scene layout metrics,
+and font registration with a `ThemedLabel` that renders the font it was given.
 
 ```swift
 .product(name: "ModaalSpriteKitSupport", package: "modaal-foundation-spritekit")
@@ -170,7 +170,7 @@ effects.play(GameSound.tap)
 ## `Button`
 
 ```swift
-public final class Button: SKSpriteNode {
+public final class Button: SKSpriteNode, UIAccessibilityIdentification {
   public enum State { case normal, highlighted, disabled }
   public enum ResizeMode: Equatable { … }
 
@@ -183,6 +183,7 @@ public final class Button: SKSpriteNode {
   public private(set) var state: State
   public var statePublisher: AnyPublisher<State, Never> { get }
   public var isEnabled: Bool
+  public var accessibilityIdentifier: String?
 
   public init(texture: SKTexture?, size: CGSize, action: (() -> Void)? = nil)
   public func setTexture(_ texture: SKTexture?, forState state: State)
@@ -193,6 +194,57 @@ public final class Button: SKSpriteNode {
 A touch-handling sprite with per-state textures and a state publisher. Set
 `touchBounds` to accept touches outside the sprite's own frame — the usual case
 is a small glyph that needs a finger-sized target.
+
+The button registers itself with VoiceOver and UI automation: it is an
+accessibility element with the `.button` trait, its `accessibilityFrame` is the
+touch area converted to screen coordinates on every read, and disabling it
+removes it from the accessibility tree (and posts `.layoutChanged`, because the
+element list is cached). Supply the two things only the caller knows:
+`accessibilityLabel` — the localized name VoiceOver reads — and
+`accessibilityIdentifier` — the stable automation handle that survives copy
+edits and localization.
+
+## `Slider`
+
+```swift
+public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
+  public enum State { case normal, dragging, disabled }
+
+  public var touchBounds: CGRect?
+  public private(set) var state: State
+  public var isEnabled: Bool
+  public var value: CGFloat { get }
+  public var valuePublisher: AnyPublisher<CGFloat, Never> { get }
+  public var accessibilityIdentifier: String?
+
+  public init(
+    size: CGSize,
+    trackHeight: CGFloat,
+    thumbDiameter: CGFloat,
+    trackColor: UIColor,
+    fillColor: UIColor,
+    thumbColor: UIColor,
+    value: CGFloat = 0)
+  public func setValue(_ newValue: CGFloat, notify: Bool = false)
+  public func setContentSize(_ newSize: CGSize, trackHeight: CGFloat, thumbDiameter: CGFloat)
+}
+```
+
+`Button`'s sibling: a continuous `0...1` control that draws its own track, fill
+and thumb from the colours it is given. The parts a hand-rolled slider gets
+wrong are already handled — the drag is tracked by touch identity, tapping
+anywhere on the strip jumps the thumb there and begins the drag, the value
+emits **during** the drag rather than on release, the node's whole `size` is
+the touch target rather than the 4pt track, and a cancelled touch does not
+leave the thumb stuck.
+
+`setValue` defaults to `notify: false`, so a settings panel can seed the thumb
+from stored state without the change echoing back into the service that stored
+it. `valuePublisher` replays the current value on subscribe.
+
+VoiceOver treats it as `.adjustable`: one swipe moves 10% of the range, the
+value reads as a percentage, and the reported frame is the whole touch strip.
+As with `Button`, set `accessibilityLabel` and `accessibilityIdentifier`.
 
 ## `SceneMetrics`
 
@@ -238,3 +290,27 @@ on the first file Core Text rejects; a font that is already registered counts as
 success, because re-registration happens whenever a resource bundle is loaded
 twice. `registerFonts(in:extensions:)` throws `.noFontsFound(bundle:)` when the
 bundle holds no file with a matching extension.
+
+### `ThemedLabel`
+
+```swift
+public final class ThemedLabel: SKLabelNode {
+  public var displayText: String
+  public var pointSize: CGFloat
+  public var displayColor: UIColor
+
+  public init(_ text: String = "", font: UIFont, color: UIColor)
+}
+```
+
+A label that renders the `UIFont` it was given. The obvious spelling —
+`SKLabelNode(fontNamed: font.fontName)` — takes a *PostScript* name and falls
+back to Times New Roman without saying anything when it cannot resolve one; a
+family name like `"SF Pro Text"` is not a PostScript name, and the system
+font's real name is private. `ThemedLabel` draws from `attributedText` instead,
+which skips name resolution entirely.
+
+The cost of that mechanism: the inherited `text`, `fontSize` and `fontColor`
+are **inert** on this class — assigning them silently does nothing, because the
+label draws from the attributes. Use `displayText`, `pointSize` and
+`displayColor`, which re-render on assignment.

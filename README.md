@@ -60,17 +60,21 @@ the CHANGELOG.
 `CGVector` and `CGRect` (including `UnitPoint` multiplication, so layout reads as
 fractions of a reference size); breadth-first node search by name; a shared
 offscreen renderer for flattening a node subtree into a texture, with
-texture cropping and pixel-snapping helpers; and nineteen easing curves as
-`SKActionTimingFunction` values, applied through `SKAction.withTimingFunction`.
-No package dependencies.
+texture cropping and pixel-snapping helpers; `SKNode.screenRect(of:)`, the
+node-to-screen conversion an `accessibilityFrame` needs; and twenty-five easing
+curves as `SKActionTimingFunction` values, applied through
+`SKAction.withTimingFunction`. No package dependencies.
 
 **`ModaalSpriteKitSupport`** — a TexturePacker-format atlas loader that reads
 from **any** bundle, which `SKTextureAtlas(named:)` cannot do; it vends rotated
 and trimmed sprites as nodes of their authored size, and its errors name the
 file and the fix. Plus a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
-with persisted volumes and injectable collaborators), a touch-handling `Button`
-node with per-state textures, `SceneMetrics` for laying out against unit points
-and the safe area, and runtime font registration for fonts shipped in a package.
+with persisted volumes and injectable collaborators), the `Button` and `Slider`
+controls — touch-tracked by identity and registered with VoiceOver and UI
+automation out of the box — `SceneMetrics` for laying out against unit points
+and the safe area, runtime font registration for fonts shipped in a package,
+and `ThemedLabel`, the `SKLabelNode` subclass that renders the `UIFont` it was
+given instead of falling back to Times New Roman.
 
 **`ModaalSpriteKitRIBs`** — `BaseScene` with a lifecycle publisher and
 safe-area-aware layout; `SceneNavigator`, the `UIViewController` that owns the
@@ -80,9 +84,9 @@ operations for attaching a child RIB as a scene or as a node in the right order.
 
 ## Platforms
 
-`.iOS(.v16)`, declared package-wide. Every module imports SpriteKit and two of
-the three also import UIKit, so there is no watchOS lane here — unlike
-`modaal-foundation-core`, which advertises two watch-consumable products.
+`.iOS(.v16)`, declared package-wide. Every module imports SpriteKit and UIKit,
+so there is no watchOS lane here — unlike `modaal-foundation-core`, which
+advertises two watch-consumable products.
 
 ## Concurrency
 
@@ -92,7 +96,7 @@ Language mode does not propagate through `import` — a Swift 6 consumer can use
 this package regardless — but annotations do, which is why the checking is on
 from the first commit rather than added later.
 
-At `0.1.0` the checking reports **97 warnings**, spread across all three modules
+At `0.1.1` the checking reports **88 warnings**, spread across all three modules
 and their test targets: SpriteKit's main-actor isolation reached from
 synchronous nonisolated code, non-`Sendable` captures, and static properties of
 non-`Sendable` type. The atlas types (`AtlasFrame`, `AtlasNameMap`,
