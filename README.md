@@ -82,6 +82,14 @@ safe-area-aware layout; `SceneNavigator`, the `UIViewController` that owns the
 `SceneRouting` / `NodeRouting` for the two RIB shapes; and the `Router`
 operations for attaching a child RIB as a scene or as a node in the right order.
 
+## Example app
+
+[`Examples/ControlsGallery`](Examples/ControlsGallery) is an iOS app with one
+demo screen per shipped control, built against the working tree by path. Its
+test suite pins each screen's rendering with screenshot comparisons against
+committed reference PNGs; CI generates, builds and tests it on every push. See
+[its README](Examples/ControlsGallery/README.md) for running and re-recording.
+
 ## Platforms
 
 `.iOS(.v16)`, declared package-wide. Every module imports SpriteKit and UIKit,

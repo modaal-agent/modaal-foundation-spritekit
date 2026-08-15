@@ -1,0 +1,17 @@
+// Copyright (c) 2026 Modaal.dev
+// Licensed under the MIT License. See LICENSE file for details.
+
+/// The ordered list of demo pages Home shows.
+///
+/// Deliberately empty at the start: each control added to
+/// `ModaalSpriteKitSupport` lands its page here in the same change that adds
+/// the control, together with the page's tests and its committed screenshot
+/// reference. The catalog therefore always matches the set of shipped
+/// controls — there is no "gallery catch-up" work item.
+///
+/// Main-actor isolated: a page's scene factory is main-actor work, which
+/// makes the page values themselves non-`Sendable`.
+@MainActor
+public enum GalleryCatalog {
+  public static let pages: [GalleryPage] = []
+}

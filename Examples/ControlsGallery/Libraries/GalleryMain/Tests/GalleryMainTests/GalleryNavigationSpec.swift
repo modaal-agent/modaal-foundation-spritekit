@@ -1,0 +1,99 @@
+// Copyright (c) 2026 Modaal.dev
+// Licensed under the MIT License. See LICENSE file for details.
+
+@testable import GalleryMain
+import ModaalSpriteKitSupport
+import Nimble
+import Quick
+import SpriteKit
+
+final class GalleryNavigationSpec: QuickSpec {
+  static override func spec() {
+    func makePage(id: String, title: String? = nil) -> GalleryPage {
+      GalleryPage(id: id, title: title ?? id) { size in
+        let scene = SKScene(size: size)
+        scene.name = "page.\(id)"
+        return scene
+      }
+    }
+
+    func makeSUT(catalog: [GalleryPage]) -> (GalleryRootViewController, SKView) {
+      let sut = GalleryRootViewController(catalog: catalog)
+      sut.loadViewIfNeeded()
+      return (sut, sut.view as! SKView)
+    }
+
+    context("home") {
+      it("is presented on load, with one button per page in catalog order") {
+        let (_, skView) = makeSUT(catalog: [makePage(id: "alpha"), makePage(id: "beta")])
+
+        guard let home = skView.scene as? HomeScene else {
+          fail("expected HomeScene, got \(String(describing: skView.scene))")
+          return
+        }
+        let buttons = home.children.compactMap { $0 as? Button }
+        expect(buttons.count) == 2
+        expect(buttons.map(\.name)) == ["home.page.alpha", "home.page.beta"]
+      }
+
+      it("labels each page button for VoiceOver and UI automation") {
+        let (_, skView) = makeSUT(catalog: [makePage(id: "alpha", title: "Alpha")])
+
+        let button = skView.scene?.childNode(withName: "home.page.alpha") as? Button
+        expect(button?.accessibilityLabel) == "Alpha"
+        expect(button?.accessibilityIdentifier) == "gallery.home.alpha"
+      }
+
+      it("shows the empty hint instead of buttons when the catalog is empty") {
+        let (_, skView) = makeSUT(catalog: [])
+
+        let home = skView.scene as? HomeScene
+        expect(home?.childNode(withName: "home.emptyHint")).toNot(beNil())
+        expect(home?.children.compactMap { $0 as? Button }).to(beEmpty())
+      }
+    } // context("home")
+
+    context("opening a page") {
+      it("presents the scene the page's factory makes") {
+        let (sut, skView) = makeSUT(catalog: [makePage(id: "alpha")])
+
+        let button = skView.scene?.childNode(withName: "home.page.alpha") as? Button
+        button?.action?()
+
+        expect(skView.scene?.name) == "page.alpha"
+        expect(skView.scene?.scaleMode) == .resizeFill
+        // The button's action reaches the controller through a weak
+        // reference; keep the controller alive past the tap.
+        _ = sut
+      }
+
+      it("makes a fresh scene on every visit") {
+        var made = 0
+        let page = GalleryPage(id: "counting", title: "Counting") { size in
+          made += 1
+          return SKScene(size: size)
+        }
+        let (sut, _) = makeSUT(catalog: [page])
+
+        sut.show(page)
+        sut.showHome()
+        sut.show(page)
+
+        expect(made) == 2
+      }
+    } // context("opening a page")
+
+    context("returning home") {
+      it("presents a fresh HomeScene") {
+        let (sut, skView) = makeSUT(catalog: [makePage(id: "alpha")])
+        let firstHome = skView.scene
+
+        sut.show(makePage(id: "alpha"))
+        sut.showHome()
+
+        expect(skView.scene).to(beAKindOf(HomeScene.self))
+        expect(skView.scene) !== firstHome
+      }
+    } // context("returning home")
+  }
+}

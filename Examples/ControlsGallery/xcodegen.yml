@@ -1,0 +1,34 @@
+# XcodeGen spec for the gallery app. `Scripts/generate.sh` turns it into
+# ControlsGallery.xcodeproj, which is gitignored — this file is the project.
+name: ControlsGallery
+options:
+  bundleIdPrefix: dev.modaal.examples
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  GalleryMain:
+    path: Libraries/GalleryMain
+
+targets:
+  ControlsGallery:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: GalleryMain
+        product: GalleryMain
+    settings:
+      base:
+        INFOPLIST_FILE: App/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "1.0"
+
+schemes:
+  ControlsGallery:
+    build:
+      targets:
+        ControlsGallery: all
