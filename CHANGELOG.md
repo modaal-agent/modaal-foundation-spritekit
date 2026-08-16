@@ -71,6 +71,19 @@ interact — each demonstrated by a screen in `Examples/ControlsGallery`.
   one-line clamp renders at full width. Exactly two rendered lines is therefore
   unreachable. Both hold for a plain `SKLabelNode` too, and `ThemedLabelSpec`
   pins them by counting rendered lines from the pixels.
+- **The atlas path, end to end** (`Examples/ControlsGallery`). The gallery's
+  artwork moved from nine loose PNGs into one packed page read by
+  `TextureAtlasLoader`, so the loader, `AtlasDescriptor`'s `bundle` field and
+  the generated-enum lookup are exercised by a running app rather than by unit
+  tests alone. The source PNGs live outside every build tree in
+  `Examples/ControlsGallery/Art/Gallery`; `Scripts/pack-atlases.sh` packs them
+  with `atlaspack` and writes the page, the map and `GallerySprite.swift`, all
+  three committed so a checkout needs no packer. No framework code changed, and
+  every screenshot reference still matches, which is the check that the
+  premultiplied page renders what the PNGs did. One sprite stayed loose:
+  `TiledNode`'s shader path wraps the sampling coordinate over the whole
+  texture, so the tile the Tiled backgrounds screen forces onto that path
+  cannot share a page.
 
 ## [0.1.1] — 2026-08-12
 

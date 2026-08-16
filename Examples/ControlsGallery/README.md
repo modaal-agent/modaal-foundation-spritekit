@@ -45,12 +45,40 @@ device.
 - `Libraries/GalleryMain/` — everything the gallery does: the page catalog,
   the hosting view controller, `HomeScene`, every demo scene, and the test
   suite. Local Swift package, so all of it is testable.
-- `Libraries/GalleryMain/Sources/GalleryMain/Art/` — the demo artwork, reached
-  only through `GalleryArt`. It sits inside the package target rather than
-  beside the app because SwiftPM resources must live under their target's own
-  directory, and the screenshot tests load it with no app running. Moving the
-  set into a packed atlas read by `TextureAtlasLoader` is a change to
-  `GalleryArt` alone.
+- `Art/Gallery/` — the artist's PNGs, outside every build tree. Nothing reads
+  them at build or run time; they are the input to `Scripts/pack-atlases.sh`.
+- `Libraries/GalleryMain/Sources/GalleryMain/Atlases/` — the packed atlas that
+  ships, `Gallery.1.pvr` and its name map, committed. `Textures/` beside it
+  holds the one loose PNG. Both are reached only through `GalleryArt`, and sit
+  inside the package target because SwiftPM resources must live under their
+  target's own directory and the screenshot tests load them with no app
+  running.
+
+## Artwork
+
+The eight sprites the pages draw are packed into one atlas, read once by
+`TextureAtlasLoader` on the first texture lookup and addressed through
+`GallerySprite` — the enum
+`atlaspack` generates from the artwork, so a renamed or deleted PNG is a
+compile error rather than a `nil` texture. Rebuild after changing a sprite:
+
+```sh
+Scripts/pack-atlases.sh
+```
+
+It writes `Atlases/Gallery.1.pvr`, `Atlases/Gallery.1.json` and
+`GallerySprite.swift`, then verifies all three against the artwork. Commit what
+it changes. The packer is pinned in `Scripts/Packer/Package.swift` and is not a
+dependency of `GalleryMain`, so a checkout builds and the tests run without it;
+it is needed only to *change* the artwork. Packing needs macOS, which is where
+the PNGs are decoded.
+
+`tile-wood.png` is not in the atlas. `TiledNode`'s shader path wraps the
+sampling coordinate across the whole texture, so a tile sharing a page with
+other sprites would repeat them, and the Tiled backgrounds screen forces that
+path in order to compare it against the sprite grid. The tile ships as a loose
+PNG under `Sources/GalleryMain/Textures/`, and is the one texture `GalleryArt`
+vends from outside the atlas.
 
 ## Tests
 

@@ -28,7 +28,7 @@ final class TiledBackgroundScene: DemoScene {
 
   init(size: CGSize) {
     tiled = TiledNode(
-      texture: GalleryArt.texture(GalleryArt.tileWood),
+      texture: GalleryArt.tileWood,
       size: size,
       tileSize: Self.nativeTileSize,
       tilingMode: .shader)
@@ -90,7 +90,7 @@ final class TiledBackgroundScene: DemoScene {
     // replaces the node rather than setting a property. A game picks its path
     // once, at load, and never runs this swap.
     let replacement = TiledNode(
-      texture: GalleryArt.texture(GalleryArt.tileWood),
+      texture: GalleryArt.tileWood,
       size: tiled.size,
       tileSize: tiled.tileSize,
       tilingMode: forcedPath)

@@ -104,7 +104,15 @@ Three things that have cost time before:
   rendered output to the source PNGs byte for byte.
 - **The fixtures are declared `.copy("Fixtures")`, not `.process`.** The loader
   looks pages up by name in a subdirectory and `.process` flattens the tree; it
-  would also re-encode the fixture PNGs the tests compare against.
+  would also re-encode the fixture PNGs the tests compare against. The gallery's
+  `Atlases` and `Textures` resources are `.copy` for the same two reasons.
+- **The gallery's atlas is generated too.** Its page, its name map and
+  `GallerySprite.swift` are committed, and
+  [`Examples/ControlsGallery/Scripts/pack-atlases.sh`](Examples/ControlsGallery/Scripts/pack-atlases.sh)
+  writes all three from the PNGs in `Examples/ControlsGallery/Art/Gallery`. Edit
+  a PNG, run the script, commit what it changes. Editing the page or the enum
+  directly leaves them disagreeing with the artwork, which `atlaspack verify`
+  reports on the next run.
 - **A test that needs a `@testable import` of a second module needs that module
   declared** on the test target. The import also resolves through another
   target's dependency, but that path breaks the moment the intermediate target

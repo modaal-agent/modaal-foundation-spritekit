@@ -98,6 +98,12 @@ test suite pins each screen's rendering with screenshot comparisons against
 committed reference PNGs; CI generates, builds and tests it on every push. See
 [its README](Examples/ControlsGallery/README.md) for running and re-recording.
 
+Its artwork is a worked example of the atlas path: the source PNGs sit outside
+every build tree in `Examples/ControlsGallery/Art/Gallery`, and
+[`Scripts/pack-atlases.sh`](Examples/ControlsGallery/Scripts/pack-atlases.sh)
+packs them with [`atlaspack`](https://github.com/modaal-agent/atlaspack) into
+the committed page and name map that `TextureAtlasLoader` reads.
+
 ## Platforms
 
 `.iOS(.v16)`, declared package-wide. Every module imports SpriteKit and UIKit,
