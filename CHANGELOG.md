@@ -59,6 +59,27 @@ interact — each demonstrated by a screen in `Examples/ControlsGallery`.
   value as a percentage, which is how a VoiceOver user learns how far along a
   load is.
 
+- **`TiledNode` tiles an atlas frame under the shader** — previously the shader
+  path was standalone-textures-only in practice, and `.shader` on a frame drew
+  the whole page rather than the tile. The fragment shader now maps the wrapped
+  coordinate back into the frame's rect before sampling, and
+  `frameOrientation: .rotatedClockwise` handles a frame the packer turned, on
+  both paths, with `tileSize` still defaulting to the artwork's upright size.
+  `.automatic` is unchanged and still answers with the grid: the shader path
+  needs an extruded page, `usesMipmaps` off and an untrimmed frame, and an
+  `SKTexture` reports none of the three. The standalone shader source is kept
+  separate rather than folded into the general one, so renders that existed
+  before this change are bit-identical after it.
+
+  Two measurements behind that, both in `TiledNodeSpec`. Nothing clamps a
+  sample to a frame's own rect — a shader reading outside one gets the page
+  filler — and **magnification, not minification, is what exposes a page packed
+  without extrusion**: against the same tile drawn standalone, the worst channel
+  error is 0 at 1:1, 79 of 255 at 1.5× and 155 of 255 at 4×, because wrapping
+  lands a sample within half a texel of the frame's edge only once the tile is
+  drawn larger than its texels. With `atlaspack`'s default 1 px extrusion the
+  fill is bit-identical to the standalone one at every scale measured.
+
 ### Documented
 
 - **Multiline and truncation** (`docs/ModaalSpriteKitSupport.md`, Fonts). No
@@ -78,12 +99,9 @@ interact — each demonstrated by a screen in `Examples/ControlsGallery`.
   tests alone. The source PNGs live outside every build tree in
   `Examples/ControlsGallery/Art/Gallery`; `Scripts/pack-atlases.sh` packs them
   with `atlaspack` and writes the page, the map and `GallerySprite.swift`, all
-  three committed so a checkout needs no packer. No framework code changed, and
-  every screenshot reference still matches, which is the check that the
-  premultiplied page renders what the PNGs did. One sprite stayed loose:
-  `TiledNode`'s shader path wraps the sampling coordinate over the whole
-  texture, so the tile the Tiled backgrounds screen forces onto that path
-  cannot share a page.
+  three committed so a checkout needs no packer. Every screenshot reference
+  still matches, which is the check that the premultiplied page renders what
+  the PNGs did.
 
 ## [0.1.1] — 2026-08-12
 

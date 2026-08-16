@@ -112,32 +112,102 @@ func makeFlatTexture(
 /// assumes it owns the whole image fails here while passing on a standalone
 /// texture. That is the difference `TiledNode.automatic` detects and
 /// `NineSliceNode` composes through.
+///
+/// - Parameters:
+///   - extrude: Edge pixels repeated outward, as a packer writes them. `0`
+///     leaves the filler colour immediately outside the frame, which is what
+///     makes a bleeding sampler visible; `1` is `atlaspack`'s default and is
+///     what lets a wrapped coordinate filter correctly at the frame edge.
+///   - rotatedClockwise: Store the artwork turned 90° clockwise in a
+///     transposed rect, the way a packer stores a frame it records as
+///     `rotated`.
 func makeAtlasFrame(
-  of texture: SKTexture, pageSize: CGSize = CGSize(width: 128, height: 128)) -> SKTexture {
-    let frameSize = texture.size()
+  of texture: SKTexture,
+  pageSize: CGSize = CGSize(width: 128, height: 128),
+  extrude: CGFloat = 0,
+  rotatedClockwise: Bool = false) -> SKTexture {
+    let upright = UIImage(cgImage: texture.cgImage())
+    let packedImage = rotatedClockwise ? turnedClockwise(upright) : upright
+    let packedSize = packedImage.size
+
     // Placed away from the page's own edges, so a map that reaches outside the
     // frame samples the page's filler rather than running off the texture and
     // being clamped back into range. Measured from the bottom-left, matching
     // the unit rect below; UIKit draws from the top-left, hence the subtraction.
     let origin = CGPoint(x: 32, y: 32)
-    let frame = UIImage(cgImage: texture.cgImage())
+    let topLeft = CGPoint(
+      x: origin.x, y: pageSize.height - origin.y - packedSize.height)
 
     let pageImage = makeImage(size: pageSize) { context in
       context.setFillColor(UIColor.rgb(0, 0, 0).cgColor)
       context.fill(CGRect(origin: .zero, size: pageSize))
       UIGraphicsPushContext(context)
-      frame.draw(
-        at: CGPoint(x: origin.x, y: pageSize.height - origin.y - frameSize.height))
+      if extrude > 0 {
+        drawExtrusion(of: packedImage, at: topLeft, width: extrude)
+      }
+      packedImage.draw(at: topLeft)
       UIGraphicsPopContext()
     }
 
     let unitRect = CGRect(
       x: origin.x / pageSize.width,
       y: origin.y / pageSize.height,
-      width: frameSize.width / pageSize.width,
-      height: frameSize.height / pageSize.height)
+      width: packedSize.width / pageSize.width,
+      height: packedSize.height / pageSize.height)
     return SKTexture(rect: unitRect, in: SKTexture(image: pageImage))
   }
+
+/// `image` turned 90° clockwise, in a transposed box.
+private func turnedClockwise(_ image: UIImage) -> UIImage {
+  let size = image.size
+  return makeImage(size: CGSize(width: size.height, height: size.width)) { context in
+    UIGraphicsPushContext(context)
+    // The renderer's space has y growing downwards, so a positive rotation is
+    // clockwise on screen. Turning about the box's centre puts the transposed
+    // image back inside it.
+    context.translateBy(x: size.height / 2, y: size.width / 2)
+    context.rotate(by: .pi / 2)
+    image.draw(at: CGPoint(x: -size.width / 2, y: -size.height / 2))
+    UIGraphicsPopContext()
+  }
+}
+
+/// The frame's own edge pixels, repeated `width` points outward on all sides.
+///
+/// Each band is one source row or column stretched, and each corner is one
+/// source pixel — so the texel immediately outside the frame equals the texel
+/// immediately inside it, which is what clamp-to-edge would have produced for
+/// a standalone texture.
+private func drawExtrusion(of image: UIImage, at topLeft: CGPoint, width: CGFloat) {
+  guard let source = image.cgImage else { return }
+  let w = CGFloat(source.width), h = CGFloat(source.height)
+
+  // Source crop → destination rect, in the image's own top-left pixel space
+  // and the page's top-left point space respectively.
+  let bands: [(CGRect, CGRect)] = [
+    (CGRect(x: 0, y: 0, width: 1, height: h),
+      CGRect(x: topLeft.x - width, y: topLeft.y, width: width, height: h)),
+    (CGRect(x: w - 1, y: 0, width: 1, height: h),
+      CGRect(x: topLeft.x + w, y: topLeft.y, width: width, height: h)),
+    (CGRect(x: 0, y: 0, width: w, height: 1),
+      CGRect(x: topLeft.x, y: topLeft.y - width, width: w, height: width)),
+    (CGRect(x: 0, y: h - 1, width: w, height: 1),
+      CGRect(x: topLeft.x, y: topLeft.y + h, width: w, height: width)),
+    (CGRect(x: 0, y: 0, width: 1, height: 1),
+      CGRect(x: topLeft.x - width, y: topLeft.y - width, width: width, height: width)),
+    (CGRect(x: w - 1, y: 0, width: 1, height: 1),
+      CGRect(x: topLeft.x + w, y: topLeft.y - width, width: width, height: width)),
+    (CGRect(x: 0, y: h - 1, width: 1, height: 1),
+      CGRect(x: topLeft.x - width, y: topLeft.y + h, width: width, height: width)),
+    (CGRect(x: w - 1, y: h - 1, width: 1, height: 1),
+      CGRect(x: topLeft.x + w, y: topLeft.y + h, width: width, height: width)),
+  ]
+
+  for (crop, destination) in bands {
+    guard let piece = source.cropping(to: crop) else { continue }
+    UIImage(cgImage: piece).draw(in: destination)
+  }
+}
 
 /// A 1x image of exactly `size` pixels.
 ///

@@ -42,11 +42,9 @@ final class GalleryArtSpec: QuickSpec {
 
     it("loads each texture at its authored pixel size") {
       // The atlas frames carry the authored size, so this catches a repack
-      // that resampled the artwork. For `tileWood` it also catches the
-      // `.process` mistake: re-encoding a PNG through the resource pipeline
-      // can change its scale, and every screenshot reference was recorded
-      // against that exact file.
+      // that resampled the artwork.
       let expected: [GallerySprite: CGSize] = [
+        .tileWood: CGSize(width: 256, height: 256),
         .panel: CGSize(width: 448, height: 222),
         .shadowSoft: CGSize(width: 129, height: 129),
         .progressTrack: CGSize(width: 904, height: 11),
@@ -63,17 +61,21 @@ final class GalleryArtSpec: QuickSpec {
         expect(GalleryArt.texture(sprite).size()).to(
           equal(size), description: sprite.rawValue)
       }
-      expect(GalleryArt.tileWood.size()) == CGSize(width: 256, height: 256)
     }
 
-    it("keeps the tile a standalone texture") {
-      // `TiledNode` picks the shader path only for a texture whose unit rect
-      // is the whole image, and the Tiled backgrounds screen forces that path
-      // to compare it against the sprite grid. Packing this tile into the
-      // atlas would leave the comparison drawing the atlas's other sprites.
-      expect(GalleryArt.tileWood.textureRect())
-        == CGRect(x: 0, y: 0, width: 1, height: 1)
-      expect(GalleryArt.atlas?.textureNames.contains("tile-wood")).to(beFalse())
+    it("packs the tile inside the page, which is what the shader path needs") {
+      // The Tiled backgrounds screen forces `TiledNode`'s shader path, which
+      // draws a frame correctly only from a page that extrudes. `atlaspack`
+      // writes 1 px of extrusion and 2 px of padding, so the tile's rect sits
+      // strictly inside the page instead of touching an edge — the property
+      // `--extrude 0` would remove, and the one that keeps a magnified tile
+      // from filtering in its neighbours.
+      let rect = GalleryArt.texture(.tileWood).textureRect()
+      expect(rect) != CGRect(x: 0, y: 0, width: 1, height: 1)
+      expect(rect.minX) > 0
+      expect(rect.minY) > 0
+      expect(rect.maxX) < 1
+      expect(rect.maxY) < 1
     }
 
     it("leaves the shadow's centre at one source pixel") {

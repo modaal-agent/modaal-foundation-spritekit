@@ -105,7 +105,7 @@ Three things that have cost time before:
 - **The fixtures are declared `.copy("Fixtures")`, not `.process`.** The loader
   looks pages up by name in a subdirectory and `.process` flattens the tree; it
   would also re-encode the fixture PNGs the tests compare against. The gallery's
-  `Atlases` and `Textures` resources are `.copy` for the same two reasons.
+  `Atlases` resource is `.copy` for the same first reason.
 - **The gallery's atlas is generated too.** Its page, its name map and
   `GallerySprite.swift` are committed, and
   [`Examples/ControlsGallery/Scripts/pack-atlases.sh`](Examples/ControlsGallery/Scripts/pack-atlases.sh)

@@ -47,7 +47,7 @@ final class LabelsScene: DemoScene {
     heading = TextureFilledLabelNode(
       text: "LEVEL ONE",
       font: .systemFont(ofSize: 44, weight: .heavy),
-      fillTexture: GalleryArt.tileWood)
+      fillTexture: GalleryArt.texture(GalleryArt.tileWood))
     heading.name = "labels.heading"
     // `TextureFilledLabelNode` is not an accessibility element by default.
     // This one is a heading, so it opts in; `accessibilityLabel` already

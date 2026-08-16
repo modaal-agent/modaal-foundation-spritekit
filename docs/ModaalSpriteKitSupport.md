@@ -252,6 +252,7 @@ As with `Button`, set `accessibilityLabel` and `accessibilityIdentifier`.
 ```swift
 public final class TiledNode: SKNode {
   public enum TilingMode { case automatic, shader, spriteGrid }
+  public enum FrameOrientation { case upright, rotatedClockwise }
 
   public var size: CGSize
   public var tileSize: CGSize
@@ -261,7 +262,8 @@ public final class TiledNode: SKNode {
     texture: SKTexture,
     size: CGSize,
     tileSize: CGSize? = nil,
-    tilingMode: TilingMode = .automatic)
+    tilingMode: TilingMode = .automatic,
+    frameOrientation: FrameOrientation = .upright)
 }
 ```
 
@@ -286,11 +288,37 @@ Two mechanisms, one contract, picked per texture by `.automatic`:
   the sprites and adds or removes only the difference.
 
 `.automatic` gives a standalone texture the shader and an **atlas frame** the
-grid. Under the shader a frame's texture coordinates span its sub-rect of the
-page, so wrapping them samples whatever was packed alongside; remapping through
-`textureRect()` is possible, but linear filtering still bleeds the neighbour at
-the sub-rect edge unless the packer guarantees per-frame padding. Pass
-`.shader` explicitly to override, and read `resolvedMode` for the outcome.
+grid. Pass `.shader` explicitly to override, and read `resolvedMode` for the
+outcome.
+
+### Tiling an atlas frame under the shader
+
+Both paths draw an atlas frame. The shader maps the wrapped coordinate back
+into the frame's rect on the page before sampling, so it repeats the tile's own
+pixels; for a frame the packer turned, pass
+`frameOrientation: .rotatedClockwise` and the shader turns it back as it
+samples, with `tileSize` still defaulting to the artwork's upright size.
+
+`.automatic` still answers with the grid, because the shader path needs three
+things an `SKTexture` does not report:
+
+| Condition | Why |
+| --- | --- |
+| **The page extrudes** | Nothing clamps a sample to a frame's own rect — a shader reading two texels left of the frame gets the page filler, measured. A wrapped coordinate can land within half a texel of the frame's edge, and the extruded pixel is what it filters against there. `atlaspack` writes 1 px of extrusion and 2 px of padding by default. |
+| **`usesMipmaps` off** | Already required on the standalone path: the coordinate discontinuity at a tile boundary breaks derivative-based mip selection. |
+| **The frame is untrimmed** | A trimmed frame has no pixels on the page for its transparent margin, and tiling reproduces that margin. `LoadedAtlas.texture(named:)` returns `nil` for a trimmed frame. |
+
+**Magnification is what exposes a missing extrusion, not minification.**
+`TiledNodeSpec` measures a 16 pt tile against its own standalone render: packed
+without extrusion the worst channel error is 0 at 1:1, 79 of 255 at 1.5×, and
+155 of 255 at 4×, because wrapping only lands a sample near the frame's edge
+once the tile is drawn larger than its texels. Minified, samples land further
+inside the frame. With 1 px of extrusion the fill is bit-identical to the
+standalone one at 1:1, at 3.2× minified and at 4× magnified.
+
+Wrapping `v_tex_coord` without the remap — what a hand-written tiling shader
+does — produces coordinates spanning the **whole page**, so the fill draws the
+page's other sprites and its filler rather than bleeding only at the seams.
 
 ### Tiling, seams and filtering
 
@@ -302,8 +330,17 @@ the sub-rect edge unless the packer guarantees per-frame padding. Pass
 - **Leave `usesMipmaps` off** (the `SKTexture` default). The coordinate
   discontinuity at a tile boundary breaks derivative-based mip selection, which
   draws a one-texel grid over the whole fill.
-- **`.nearest` filtering behaves identically on both paths**, so pixel art
-  tiles the same way whichever mode resolves.
+- **The two paths agree bit for bit under `.linear`** (the `SKTexture` default)
+  at every scale measured: 1:1, 3.2× minified, 4× magnified. Under **`.nearest`
+  they agree only at 1:1**, where pixel centres land on texel centres and both
+  pick the same texel. Away from it the mean absolute difference is 23 of 255 at
+  3.2× minified and 2.5 at 4× magnified — the shader wraps one coordinate across
+  a single quad while the grid rasterizes a sprite per tile, so a pixel near a
+  texel boundary can round to either side. Pixel art drawn at its own size tiles
+  identically whichever mode resolves; pixel art *scaled* under `.nearest` does
+  not, so pick a path and keep it. This predates atlas-frame support and is
+  independent of it: a standalone texture, an upright frame and a rotated frame
+  all measure the same.
 
 `isAccessibilityElement` stays `false`; a tiled background is decoration.
 

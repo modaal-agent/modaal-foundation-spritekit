@@ -36,19 +36,16 @@ let package = Package(
         .product(name: "ModaalSpriteKitUtils", package: "modaal-foundation-spritekit"),
       ],
       resources: [
-        // `.copy`, not `.process`, for both: `AtlasDescriptor` and
-        // `GalleryArt` look their files up in a named subdirectory, and
-        // `.process` flattens the tree. It would also re-encode the PNG, and
-        // the screenshot references were recorded from this exact file.
+        // `.copy`, not `.process`: `AtlasDescriptor` looks the page and its
+        // map up by name in a subdirectory, and `.process` flattens the tree.
         //
-        // Both directories sit inside the target rather than beside the app
+        // The directory sits inside the target rather than beside the app
         // because SwiftPM resources must live under the target's own
-        // directory, and the screenshot tests load them with no app running.
-        // The *source* PNGs the atlas is packed from are not here at all:
+        // directory, and the screenshot tests load the atlas with no app
+        // running. The *source* PNGs it is packed from are not here at all:
         // they live in Examples/ControlsGallery/Art/Gallery, outside every
         // build tree, and `Scripts/pack-atlases.sh` turns them into these.
-        .copy("Atlases"),
-        .copy("Textures"),
+        .copy("Atlases")
       ],
       swiftSettings: strictConcurrency
     ),

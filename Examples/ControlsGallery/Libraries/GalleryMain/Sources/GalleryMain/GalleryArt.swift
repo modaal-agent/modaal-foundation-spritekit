@@ -7,21 +7,25 @@ import UIKit
 
 /// The gallery's artwork, by name.
 ///
-/// Every page goes through here rather than reaching for a bundle itself, so a
-/// page never learns where its texture came from. There are two sources:
+/// Every sprite is a frame in the packed `Gallery` atlas, read by
+/// `TextureAtlasLoader` from this target's resource bundle. Pages go through
+/// here rather than reaching for a bundle themselves, so a page never learns
+/// where its texture came from.
 ///
-/// - **The packed `Gallery` atlas** — eight sprites on one page, read by
-///   `TextureAtlasLoader` from this target's resource bundle. `GallerySprite`
-///   is generated from the artwork by `Scripts/pack-atlases.sh`, so a renamed
-///   or deleted PNG is a compile error here instead of a `nil` at runtime.
-/// - **`tileWood`, a loose PNG.** `TiledNode`'s shader path wraps the sampling
-///   coordinate across the whole texture, so a tile sharing a page with other
-///   sprites would repeat them. The Tiled backgrounds screen forces that path
-///   to compare it against the sprite grid, so this one texture owns its whole
-///   image and stays out of the atlas.
+/// `GallerySprite` is generated from the artwork by `Scripts/pack-atlases.sh`,
+/// so a renamed or deleted PNG is a compile error here instead of a `nil` at
+/// runtime.
 enum GalleryArt {
 
   // MARK: - Atlas sprites
+
+  /// A seamless 256 pt wood tile: `TiledNode`'s demo, and the reason that
+  /// screen needs no per-orientation artwork.
+  ///
+  /// It is a frame like any other, and the Tiled backgrounds screen draws it
+  /// through `TiledNode`'s shader path — which reads a frame correctly given
+  /// an extruded page, which `atlaspack` writes by default.
+  static let tileWood = GallerySprite.tileWood
 
   /// A rounded wooden panel with the border detail in its corners, for
   /// `NineSliceNode`.
@@ -67,26 +71,6 @@ enum GalleryArt {
     cache[sprite] = texture
     return texture
   }
-
-  // MARK: - Loose textures
-
-  /// A seamless 256 pt wood tile: `TiledNode`'s demo, and the reason that
-  /// screen needs no per-orientation artwork. Outside the atlas — see the
-  /// type's documentation.
-  @MainActor
-  static let tileWood: SKTexture = {
-    guard
-      let url = Bundle.module.url(
-        forResource: "tile-wood",
-        withExtension: "png",
-        subdirectory: "Textures"),
-      let data = try? Data(contentsOf: url),
-      let image = UIImage(data: data)
-    else {
-      return placeholder
-    }
-    return SKTexture(image: image)
-  }()
 
   // MARK: - The atlas
 

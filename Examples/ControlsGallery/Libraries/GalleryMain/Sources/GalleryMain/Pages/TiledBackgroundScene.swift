@@ -12,6 +12,12 @@ import SpriteKit
 /// checkable — one swaps the drawing path, and the two paths must be
 /// indistinguishable; the other shrinks the tile so more seams are on screen at
 /// once, which is how the artwork's seamlessness is inspected.
+///
+/// The tile is an **atlas frame**, not a standalone texture, so the forced
+/// `.shader` path here is `TiledNode` tiling a sub-rect of the packed page.
+/// That works because `atlaspack` extrudes the frame by a pixel; the seam
+/// inspection below magnifies the tile, which is the case a page packed
+/// without extrusion would fail.
 final class TiledBackgroundScene: DemoScene {
 
   /// The tile's authored size. Drawing it at exactly this keeps the artwork at
@@ -28,7 +34,7 @@ final class TiledBackgroundScene: DemoScene {
 
   init(size: CGSize) {
     tiled = TiledNode(
-      texture: GalleryArt.tileWood,
+      texture: GalleryArt.texture(GalleryArt.tileWood),
       size: size,
       tileSize: Self.nativeTileSize,
       tilingMode: .shader)
@@ -90,7 +96,7 @@ final class TiledBackgroundScene: DemoScene {
     // replaces the node rather than setting a property. A game picks its path
     // once, at load, and never runs this swap.
     let replacement = TiledNode(
-      texture: GalleryArt.tileWood,
+      texture: GalleryArt.texture(GalleryArt.tileWood),
       size: tiled.size,
       tileSize: tiled.tileSize,
       tilingMode: forcedPath)

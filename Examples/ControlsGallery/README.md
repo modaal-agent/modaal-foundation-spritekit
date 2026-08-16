@@ -48,15 +48,14 @@ device.
 - `Art/Gallery/` — the artist's PNGs, outside every build tree. Nothing reads
   them at build or run time; they are the input to `Scripts/pack-atlases.sh`.
 - `Libraries/GalleryMain/Sources/GalleryMain/Atlases/` — the packed atlas that
-  ships, `Gallery.1.pvr` and its name map, committed. `Textures/` beside it
-  holds the one loose PNG. Both are reached only through `GalleryArt`, and sit
-  inside the package target because SwiftPM resources must live under their
-  target's own directory and the screenshot tests load them with no app
-  running.
+  ships, `Gallery.1.pvr` and its name map, committed. Reached only through
+  `GalleryArt`, and inside the package target because SwiftPM resources must
+  live under their target's own directory and the screenshot tests load the
+  atlas with no app running.
 
 ## Artwork
 
-The eight sprites the pages draw are packed into one atlas, read once by
+All nine sprites the pages draw are packed into one atlas, read once by
 `TextureAtlasLoader` on the first texture lookup and addressed through
 `GallerySprite` — the enum
 `atlaspack` generates from the artwork, so a renamed or deleted PNG is a
@@ -73,12 +72,12 @@ dependency of `GalleryMain`, so a checkout builds and the tests run without it;
 it is needed only to *change* the artwork. Packing needs macOS, which is where
 the PNGs are decoded.
 
-`tile-wood.png` is not in the atlas. `TiledNode`'s shader path wraps the
-sampling coordinate across the whole texture, so a tile sharing a page with
-other sprites would repeat them, and the Tiled backgrounds screen forces that
-path in order to compare it against the sprite grid. The tile ships as a loose
-PNG under `Sources/GalleryMain/Textures/`, and is the one texture `GalleryArt`
-vends from outside the atlas.
+`tile-wood.png` is in the atlas along with the rest, which is what the Tiled
+backgrounds screen demonstrates: it forces `TiledNode`'s shader path, and that
+path reads a frame correctly given a page that extrudes. Do not repack with
+`--extrude 0` — the extruded pixel is what a wrapped coordinate filters against
+at the frame's edge, and without it a magnified tile picks up its neighbours.
+`GalleryArtSpec` asserts the tile's rect sits strictly inside the page.
 
 ## Tests
 

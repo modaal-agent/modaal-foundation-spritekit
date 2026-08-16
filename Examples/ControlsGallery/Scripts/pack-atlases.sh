@@ -15,11 +15,11 @@
 # `pack` requires macOS — it decodes the PNGs through ImageIO. `verify` and
 # `names` run anywhere.
 #
-# tile-wood.png is deliberately outside Art/Gallery and outside the atlas. It
-# is drawn by `TiledNode`'s shader path, which wraps the sampling coordinate
-# across the whole texture, so a tile packed into a shared page would repeat
-# its neighbours' pixels. It ships as a loose PNG under
-# Sources/GalleryMain/Textures/ and is `GalleryArt`'s one non-atlas texture.
+# The extrusion is load-bearing, so do not pass `--extrude 0`. tile-wood is
+# drawn by `TiledNode`'s shader path, which wraps the sampling coordinate and
+# can land it within half a texel of the frame's edge; the extruded pixel is
+# what keeps that sample inside the tile instead of on its neighbour.
+# `atlaspack`'s default of 1 px is what this relies on.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

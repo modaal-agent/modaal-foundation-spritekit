@@ -13,4 +13,5 @@ internal enum GallerySprite: String, CaseIterable, Sendable {
   case progressFill = "progress-fill"
   case progressTrack = "progress-track"
   case shadowSoft = "shadow-soft"
+  case tileWood = "tile-wood"
 }
