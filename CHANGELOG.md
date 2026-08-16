@@ -1,5 +1,108 @@
 # Changelog
 
+## [Unreleased]
+
+Additive, source-compatible. Seven new nodes — three that display and four that
+interact — each demonstrated by a screen in `Examples/ControlsGallery`.
+
+### Added
+
+- **`CheckboxNode`** (`ModaalSpriteKitSupport`) — `Button`'s touch handling
+  carrying a value instead of firing an action. The third state is opt-in with a
+  `mixedTexture`; a tap maps `mixed` to `checked`, so `setState(.mixed)` is the
+  only way in and the code summarising a partly-selected collection is what
+  calls it. `setState` is quiet by default, so seeding from stored state does
+  not echo back into the store, and `statePublisher` replays on subscribe.
+- **`ModalOverlayNode`** (`ModaalSpriteKitSupport`) — input barrier, dimmer and
+  panel slide, with `.layoutChanged` posted on both edges so VoiceOver
+  re-collects its elements instead of landing on a button behind the panel. The
+  barrier is one sprite with `isUserInteractionEnabled` set, so the caller does
+  not have to disable and re-enable the nodes behind the modal. The alert
+  *content* is not shipped: it is a thirty-line recipe on the gallery's Modal
+  screen, composed from `NineSliceNode`, `ThemedLabel` and `Button`.
+- **`TextInputNode`** (`ModaalSpriteKitSupport`) — single-line entry as a real
+  `UITextField` held over the scene through `screenRect(of:)`, so the keyboard,
+  selection, autocorrect and VoiceOver come from UIKit rather than from sprites.
+  The field holds the text; the node installs no position registry, and it does
+  not move content out of the keyboard's way, which the docs show the caller
+  doing. Call `detachOverlay()` from the scene's `willMove(from:)`: presenting a
+  different scene does not remove the outgoing scene's nodes, and the field is a
+  subview of the view rather than of the scene.
+- **`TextureFilledLabelNode`** (`ModaalSpriteKitSupport`) — text painted with a
+  texture, as an `SKCropNode` masked by a `ThemedLabel`. Not a shader: a
+  fragment shader over the glyphs needs the fill's texture coordinates as a
+  uniform, recalculated on every text change, where the stencil pass holds no
+  uniform.
+
+- **`TiledNode`** (`ModaalSpriteKitSupport`) — a seamless texture repeated to
+  fill an arbitrary frame: one square unit covers every aspect ratio, so a
+  background needs no per-orientation artwork. Two mechanisms behind one
+  contract — a fragment shader that wraps the sampling coordinate (one node,
+  one draw, resize is a uniform write) and a clipped sprite grid — with
+  `.automatic` giving a standalone texture the shader and an atlas frame the
+  grid, because a frame's texture coordinates span its sub-rect of the page and
+  wrapping them samples the neighbouring artwork. The tile phase is anchored at
+  the node's origin, so a background that re-lays on rotation grows at its
+  edges instead of sliding.
+- **`NineSliceNode`** (`ModaalSpriteKitSupport`) —
+  `UIImage.resizableImage(withCapInsets:)` for SpriteKit: corners fixed, edges
+  stretched along one axis, centre along both, from cap insets in points of the
+  texture's natural size. A centre as small as one source pixel lets a large
+  soft shadow ship as a small file. Zero insets drop their slices, so the
+  same type is the three-slice strip and, at `.zero`, a plain stretched sprite.
+  `size` is clamped at the inset sums and re-lays the existing slices rather
+  than rebuilding them.
+- **`ProgressBarNode`** (`ModaalSpriteKitSupport`) — a determinate bar built
+  from two `NineSliceNode`s, the fill revealed by a crop mask so its caps stay
+  round at every value rather than squashing as the bar empties. Clamped
+  `0...1`, optionally animated, and an accessibility element that reads its
+  value as a percentage, which is how a VoiceOver user learns how far along a
+  load is.
+
+- **`TiledNode` tiles an atlas frame under the shader** — previously the shader
+  path was standalone-textures-only in practice, and `.shader` on a frame drew
+  the whole page rather than the tile. The fragment shader now maps the wrapped
+  coordinate back into the frame's rect before sampling, and
+  `frameOrientation: .rotatedClockwise` handles a frame the packer turned, on
+  both paths, with `tileSize` still defaulting to the artwork's upright size.
+  `.automatic` is unchanged and still answers with the grid: the shader path
+  needs an extruded page, `usesMipmaps` off and an untrimmed frame, and an
+  `SKTexture` reports none of the three. The standalone shader source is kept
+  separate rather than folded into the general one, so renders that existed
+  before this change are bit-identical after it.
+
+  Two measurements behind that, both in `TiledNodeSpec`. Nothing clamps a
+  sample to a frame's own rect — a shader reading outside one gets the page
+  filler — and **magnification, not minification, is what exposes a page packed
+  without extrusion**: against the same tile drawn standalone, the worst channel
+  error is 0 at 1:1, 79 of 255 at 1.5× and 155 of 255 at 4×, because wrapping
+  lands a sample within half a texel of the frame's edge only once the tile is
+  drawn larger than its texels. With `atlaspack`'s default 1 px extrusion the
+  fill is bit-identical to the standalone one at every scale measured.
+
+### Documented
+
+- **Multiline and truncation** (`docs/ModaalSpriteKitSupport.md`, Fonts). No
+  wrapping helper ships: `SKLabelNode`'s `numberOfLines`, `lineBreakMode` and
+  `preferredMaxLayoutWidth` do the work, and `ThemedLabel`'s `attributedText`
+  does not interfere with them. Two measured facts are documented instead.
+  `numberOfLines` is off by one from its name — `2` draws three lines — so a
+  panel sized for the number asked for overflows by one. And `numberOfLines = 1`
+  ignores `preferredMaxLayoutWidth` entirely, for every line break mode, so a
+  one-line clamp renders at full width. Exactly two rendered lines is therefore
+  unreachable. Both hold for a plain `SKLabelNode` too, and `ThemedLabelSpec`
+  pins them by counting rendered lines from the pixels.
+- **The atlas path, end to end** (`Examples/ControlsGallery`). The gallery's
+  artwork moved from nine loose PNGs into one packed page read by
+  `TextureAtlasLoader`, so the loader, `AtlasDescriptor`'s `bundle` field and
+  the generated-enum lookup are exercised by a running app rather than by unit
+  tests alone. The source PNGs live outside every build tree in
+  `Examples/ControlsGallery/Art/Gallery`; `Scripts/pack-atlases.sh` packs them
+  with `atlaspack` and writes the page, the map and `GallerySprite.swift`, all
+  three committed so a checkout needs no packer. Every screenshot reference
+  still matches, which is the check that the premultiplied page renders what
+  the PNGs did.
+
 ## [0.1.1] — 2026-08-12
 
 Additive, source-compatible. Everything here came out of the first external
@@ -8,11 +111,11 @@ write by hand, harvested and generalized.
 
 ### Added
 
-- **`Slider`** (`ModaalSpriteKitSupport`) — `Button`'s sibling: a continuous
-  `0...1` control that draws its own track, fill and thumb. The drag is tracked
-  by touch identity, tapping anywhere on the strip jumps the thumb there, the
-  value emits *during* the drag rather than on release, the whole node `size`
-  is the touch target, and a cancelled touch does not leave the thumb stuck.
+- **`Slider`** (`ModaalSpriteKitSupport`) — a continuous `0...1` control that
+  draws its own track, fill and thumb, built the way `Button` is. The drag is
+  tracked by touch identity, tapping anywhere on the strip jumps the thumb
+  there, the value emits *during* the drag rather than on release, the whole
+  node `size` is the touch target, and a cancelled touch releases the thumb.
   `setValue(_:notify:)` defaults to quiet so a settings panel can seed the
   thumb without echoing into the service that stored the value.
 - **Accessibility on the controls.** `Button` and `Slider` now register with

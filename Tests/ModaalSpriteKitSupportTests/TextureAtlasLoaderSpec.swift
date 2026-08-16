@@ -37,10 +37,10 @@ final class TextureAtlasLoaderSpec: QuickSpec {
     }
 
     context("an atlas in a package's own resource bundle") {
-      it("loads — which is the path SKTextureAtlas cannot reach at all") {
+      it("loads from a bundle other than main") {
         // `SKTextureAtlas(named:)` resolves against Bundle.main and has no
-        // bundle-taking overload, so this is the whole reason the loader
-        // exists. The fixture lives in the test target's own bundle.
+        // bundle-taking overload, so it cannot load this atlas at all. The
+        // fixture lives in the test target's own bundle.
         let atlas = try loader.loadAtlas(AtlasFixture.descriptor())
 
         expect(atlas.name) == "Fixture"
@@ -69,8 +69,8 @@ final class TextureAtlasLoaderSpec: QuickSpec {
       }
 
       it("returns nil for a name it does not have, rather than trapping") {
-        // Resource lookups run on the path the splash gate is waiting on. A
-        // trap here is a dead app; a nil is a missing sprite.
+        // Resource lookups run on the path the splash gate is waiting on, so
+        // trapping here ends the launch. Returning nil costs one sprite.
         let atlas = try loader.loadAtlas(AtlasFixture.descriptor())
 
         expect(atlas.spriteNode(for: "no-such-sprite")).to(beNil())

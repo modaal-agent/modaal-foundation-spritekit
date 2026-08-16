@@ -32,11 +32,12 @@ public protocol LoadedAtlas: AnyObject, Sendable {
 }
 ```
 
-**`bundle` is the reason this exists.** `SKTextureAtlas(named:)` resolves against
-`Bundle.main` and has no bundle-taking overload, so an atlas compiled into a
-Swift package's resource bundle is never found: it comes back empty and every
-sprite draws as a red X. `AtlasDescriptor` takes the bundle, so artwork can live
-in `.module` beside the code that uses it.
+**`AtlasDescriptor` takes the bundle, which is what `SKTextureAtlas(named:)`
+cannot do.** That initializer resolves against `Bundle.main` and has no
+bundle-taking overload, so an atlas compiled into a Swift package's resource
+bundle is never found: the atlas comes back empty and every sprite draws as a
+red X. With the bundle in the descriptor, artwork can live in `.module` beside
+the code that uses it.
 
 The format is a TexturePacker export: `<Name>.<page>.pvr` pages next to
 `<Name>.<page>.json` name maps, numbered from 1. Pages must be **uncompressed
@@ -74,16 +75,16 @@ trim applied to `imageNode` one level down. Setting `zRotation`, `position` or
 `xScale` on the returned node composes normally; the packer's ∓90° is not on it.
 
 `texture(named:)` is the cheap path and returns `nil` for a rotated or trimmed
-sprite — never a wrong image. Both accessors read the same table, so the choice
-is per sprite, not per atlas. There are `RawRepresentable` overloads of all three
-accessors, so a `String`-backed enum of sprite names works directly.
+sprite rather than a wrong image. Both accessors read the same table, so the
+choice is per sprite, not per atlas. There are `RawRepresentable` overloads of
+all three accessors, so a `String`-backed enum of sprite names works directly.
 
 ### Errors name the file and the fix
 
-`TextureAtlasError` is thrown, never fatal — resource loading is a gate the app
-has to get through, and a game with missing sprites is a bug while a game that
-never leaves its splash screen is dead. Each case names the file, sprite or
-setting at fault: `atlasNotFound`, `unreadable`, `malformedMap`,
+`TextureAtlasError` is thrown rather than fatal, so a game with missing sprites
+can show an error screen or fall back to placeholder art; a `fatalError` in the
+loader would leave it stuck on its splash screen. Each case names the file,
+sprite or setting at fault: `atlasNotFound`, `unreadable`, `malformedMap`,
 `unsupportedPage`, `pageSizeMismatch`, `frameOutOfBounds`, `duplicateName`,
 `unsupportedPivot`, `unsupportedPageColor`. Its `description` says what to check.
 
@@ -106,11 +107,10 @@ sprite.
 The atlas the suite reads is checked in under
 `Tests/ModaalSpriteKitSupportTests/Fixtures`, but it comes from
 [`Scripts/make-atlas-fixture.py`](../Scripts/make-atlas-fixture.py). The tests
-assert that a vended sprite renders **byte-identical** to its source PNG, and an
-assertion like that is worth something only if the fixture's geometry is
-something a reader can check — a committed binary blob would agree with whatever
-the loader happens to do. The script's docstring lists which property of the
-fixture each test depends on.
+assert that a vended sprite renders **byte-identical** to its source PNG, which
+holds only if a reader can check the fixture's geometry: a hand-authored binary
+blob would agree with whatever the loader does, correct or not. The script's
+docstring lists which property of the fixture each test depends on.
 
 ## Audio
 
@@ -155,13 +155,15 @@ effects.preload(GameSound.allCases)
 effects.play(GameSound.tap)
 ```
 
-- **`playerCount` is a budget.** One `AVAudioPlayer` can only be playing once, so
-  a tap sound fired faster than it finishes needs several. Every player is
-  decoded and held in memory.
-- **A play with no free player is dropped, not stolen.** Cutting a sound off
-  mid-playback is more noticeable than a missing repeat.
-- **Effects that fail to load are skipped.** Playing them is a no-op rather than
-  a crash.
+- **`playerCount` is how many `AVAudioPlayer`s the effect gets.** One player can
+  only be playing once, so a tap sound fired again before it finishes needs a
+  second. Each player decodes the file and holds it in memory, so the count is
+  both the overlap limit and the memory cost.
+- **A play with no free player is dropped, not stolen.** The alternative —
+  restarting the player that is furthest along — cuts a sound off mid-playback,
+  which is audible where a missing repeat is not.
+- **Effects that fail to load are skipped.** `play(_:)` returns without doing
+  anything rather than trapping.
 - **`AmbientAudioSession` uses the ambient category** — mixes with other apps'
   audio and honours the ringer switch. A game that must be heard over the silent
   switch wants `.playback` instead, which is a product decision, so it is a
@@ -230,13 +232,12 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
 }
 ```
 
-`Button`'s sibling: a continuous `0...1` control that draws its own track, fill
-and thumb from the colours it is given. The parts a hand-rolled slider gets
-wrong are already handled — the drag is tracked by touch identity, tapping
-anywhere on the strip jumps the thumb there and begins the drag, the value
-emits **during** the drag rather than on release, the node's whole `size` is
-the touch target rather than the 4pt track, and a cancelled touch does not
-leave the thumb stuck.
+A continuous `0...1` control that draws its own track, fill and thumb from the
+colours it is given. The drag is tracked by touch identity, tapping anywhere on
+the strip jumps the thumb there and begins the drag, the value emits **during**
+the drag rather than on release, the node's whole `size` is the touch target
+rather than the drawn track's `trackHeight`, and a cancelled touch releases the
+thumb rather than leaving it stuck.
 
 `setValue` defaults to `notify: false`, so a settings panel can seed the thumb
 from stored state without the change echoing back into the service that stored
@@ -245,6 +246,397 @@ it. `valuePublisher` replays the current value on subscribe.
 VoiceOver treats it as `.adjustable`: one swipe moves 10% of the range, the
 value reads as a percentage, and the reported frame is the whole touch strip.
 As with `Button`, set `accessibilityLabel` and `accessibilityIdentifier`.
+
+## `TiledNode`
+
+```swift
+public final class TiledNode: SKNode {
+  public enum TilingMode { case automatic, shader, spriteGrid }
+  public enum FrameOrientation { case upright, rotatedClockwise }
+
+  public var size: CGSize
+  public var tileSize: CGSize
+  public private(set) var resolvedMode: TilingMode
+
+  public init(
+    texture: SKTexture,
+    size: CGSize,
+    tileSize: CGSize? = nil,
+    tilingMode: TilingMode = .automatic,
+    frameOrientation: FrameOrientation = .upright)
+}
+```
+
+A seamless texture repeated to fill an arbitrary frame. One square art unit
+tiles to any aspect ratio, so a background covering several screen sizes and
+both orientations needs no per-orientation artwork to draw, ship, or choose
+between at runtime.
+
+The content is centred on the node's origin and the **tile phase is anchored at
+that origin**, so growing the node adds tiles at its edges instead of shifting
+every tile already drawn — a background that re-lays on rotation does not
+appear to slide.
+
+Two mechanisms, one contract, picked per texture by `.automatic`:
+
+- **`.shader`** — one sprite and a fragment shader that wraps the sampling
+  coordinate. One node, one draw, and a resize is a uniform write rather than a
+  relayout, which is why it is the default for full-screen and scrolling
+  backgrounds.
+- **`.spriteGrid`** — a crop node over `ceil(w/tileW) × ceil(h/tileH)` sprites
+  sharing the one texture, with the partial edge tiles clipped. A resize reuses
+  the sprites and adds or removes only the difference.
+
+`.automatic` gives a standalone texture the shader and an **atlas frame** the
+grid. Pass `.shader` explicitly to override, and read `resolvedMode` for the
+outcome.
+
+### Tiling an atlas frame under the shader
+
+Both paths draw an atlas frame. The shader maps the wrapped coordinate back
+into the frame's rect on the page before sampling, so it repeats the tile's own
+pixels; for a frame the packer turned, pass
+`frameOrientation: .rotatedClockwise` and the shader turns it back as it
+samples, with `tileSize` still defaulting to the artwork's upright size.
+
+`.automatic` still answers with the grid, because the shader path needs three
+things an `SKTexture` does not report:
+
+| Condition | Why |
+| --- | --- |
+| **The page extrudes** | Nothing clamps a sample to a frame's own rect — a shader reading two texels left of the frame gets the page filler, measured. A wrapped coordinate can land within half a texel of the frame's edge, and the extruded pixel is what it filters against there. `atlaspack` writes 1 px of extrusion and 2 px of padding by default. |
+| **`usesMipmaps` off** | Already required on the standalone path: the coordinate discontinuity at a tile boundary breaks derivative-based mip selection. |
+| **The frame is untrimmed** | A trimmed frame has no pixels on the page for its transparent margin, and tiling reproduces that margin. `LoadedAtlas.texture(named:)` returns `nil` for a trimmed frame. |
+
+**Magnification is what exposes a missing extrusion, not minification.**
+`TiledNodeSpec` measures a 16 pt tile against its own standalone render: packed
+without extrusion the worst channel error is 0 at 1:1, 79 of 255 at 1.5×, and
+155 of 255 at 4×, because wrapping only lands a sample near the frame's edge
+once the tile is drawn larger than its texels. Minified, samples land further
+inside the frame. With 1 px of extrusion the fill is bit-identical to the
+standalone one at 1:1, at 3.2× minified and at 4× magnified.
+
+Wrapping `v_tex_coord` without the remap — what a hand-written tiling shader
+does — produces coordinates spanning the **whole page**, so the fill draws the
+page's other sprites and its filler rather than bleeding only at the seams.
+
+### Tiling, seams and filtering
+
+- **The art must be seamless.** Repetition wraps the sampling coordinate, and
+  linear filtering interpolates across the wrap point. Opposite edges that
+  match render invisibly; edges that do not draw a hard line at every tile
+  boundary. Rendering a 2×2 grid and looking at the two interior seams is the
+  check — the gallery's tiled screen has a mode that does exactly this.
+- **Leave `usesMipmaps` off** (the `SKTexture` default). The coordinate
+  discontinuity at a tile boundary breaks derivative-based mip selection, which
+  draws a one-texel grid over the whole fill.
+- **The two paths agree bit for bit under `.linear`** (the `SKTexture` default)
+  at every scale measured: 1:1, 3.2× minified, 4× magnified. Under **`.nearest`
+  they agree only at 1:1**, where pixel centres land on texel centres and both
+  pick the same texel. Away from it the mean absolute difference is 23 of 255 at
+  3.2× minified and 2.5 at 4× magnified — the shader wraps one coordinate across
+  a single quad while the grid rasterizes a sprite per tile, so a pixel near a
+  texel boundary can round to either side. Pixel art drawn at its own size tiles
+  identically whichever mode resolves; pixel art *scaled* under `.nearest` does
+  not, so pick a path and keep it. This predates atlas-frame support and is
+  independent of it: a standalone texture, an upright frame and a rotated frame
+  all measure the same.
+
+`isAccessibilityElement` stays `false`; a tiled background is decoration.
+
+Gallery: `Examples/ControlsGallery`, Tiled backgrounds screen.
+
+## `NineSliceNode`
+
+```swift
+public final class NineSliceNode: SKNode {
+  public var size: CGSize
+  public private(set) var minimumSize: CGSize
+
+  public init(
+    texture: SKTexture,
+    capInsets: UIEdgeInsets,
+    size: CGSize,
+    filteringMode: SKTextureFilteringMode? = nil)
+}
+```
+
+`UIImage.resizableImage(withCapInsets:)` for SpriteKit. The texture is cut into
+up to nine slices: the corners keep their natural size, the edges stretch along
+one axis, the centre stretches along both. One panel texture therefore serves
+every panel size in a game.
+
+The centre may be as small as a single source pixel, which is how to ship a
+large soft shadow or a flat-centred panel: the file carries the corner and edge
+detail only, and the area between them is one texel stretched.
+
+Insets are in **points of the texture's natural size**, and `top` names the
+visual top. Zero on an axis drops the corresponding slices, so
+`.init(top: 0, left: 12, bottom: 0, right: 12)` is a three-slice horizontal
+stretch and `.zero` degenerates to a plain stretched sprite — 9, 6, 3 and 1
+children respectively. `size` is clamped at `minimumSize`, the inset sums, so
+the corners never overlap; setting it re-lays the existing slices rather than
+rebuilding them, so a layout pass that runs twice leaves the same node tree.
+
+An atlas frame works as the source. **`SKTexture(rect:in:)` does not nest** —
+handed a frame, it resolves the rect against the whole page — so this node maps
+its slice rects through the frame's `textureRect()` first. Slice rects composed
+by hand at a call site sample the packer's filler instead of the frame.
+
+**`SKSpriteNode.centerRect` is the lighter alternative** when its constraints
+fit: one node and one draw, but it stretches by *scale* rather than by size,
+offers a single filtering mode for the whole texture, and gives no per-slice
+access. Use this node when you need layout in points, composition from an atlas
+frame, or a node tree a test can inspect.
+
+`isAccessibilityElement` stays `false`.
+
+Gallery: `Examples/ControlsGallery`, Panels screen.
+
+## `ProgressBarNode`
+
+```swift
+public final class ProgressBarNode: SKNode, UIAccessibilityIdentification {
+  public private(set) var progress: CGFloat
+  public var animationDuration: TimeInterval
+  public var accessibilityIdentifier: String?
+
+  public init(
+    trackTexture: SKTexture, trackCapInsets: UIEdgeInsets,
+    fillTexture: SKTexture, fillCapInsets: UIEdgeInsets,
+    size: CGSize, fillInset: CGFloat = 0)
+
+  public func setProgress(_ value: CGFloat, animated: Bool = false)
+}
+```
+
+A determinate horizontal bar. The track and the fill are each a
+`NineSliceNode`, so both are authored once at any convenient size and stretch to
+whatever the layout asks for — the rounded caps stay round at every width. The
+fill is drawn at full length and revealed by a crop mask, which is what keeps
+those caps intact: scaling the fill sprite to the progress instead squashes its
+left cap as the bar empties. `fillInset` insets the fill inside the track on
+both axes.
+
+`progress` is clamped to `0...1` and reports the new value as soon as it is set,
+whether or not the change was animated; the animation affects only what is
+drawn.
+
+`isAccessibilityElement` is `true`, unlike the decorative nodes in this module:
+the percentage this element reads out is how a VoiceOver user learns how far
+along a load is. It carries no trait, since the bar does not respond to touch.
+Set `accessibilityLabel` and `accessibilityIdentifier` as with the other
+controls.
+
+Gallery: `Examples/ControlsGallery`, Progress screen.
+
+## `TextureFilledLabelNode`
+
+```swift
+public final class TextureFilledLabelNode: SKNode {
+  public var text: String
+  public static let fillPadding: CGFloat
+
+  public init(text: String, font: UIFont, fillTexture: SKTexture)
+}
+```
+
+Text painted with a texture — wood, metal, foil — for the display type a game
+puts on a title card. An `SKCropNode` whose mask is the text and whose child is
+the fill, which is the entire implementation.
+
+Not a shader: a fragment shader over the glyphs needs the fill's texture
+coordinates as a uniform, recalculated on every text change. The crop node
+produces the same result from SpriteKit's stencil pass and holds no uniform.
+
+The mask is a `ThemedLabel`, so a `UIFont` the caller resolved renders as
+itself, including the system font. `calculateAccumulatedFrame()` reports the
+fill's rect: the text's bounds grown by `fillPadding` on each side, since the
+fill is drawn slightly proud of the glyphs so the mask does not clip its own
+edge pixels. An empty string draws nothing and reports a few points square,
+which is what `SKLabelNode` reports for a label with no glyphs.
+
+`isAccessibilityElement` stays `false`, as for decorative art. A caller using
+one as a heading sets it to `true` and gets the text read out, because
+`accessibilityLabel` defaults to it.
+
+Gallery: `Examples/ControlsGallery`, Labels screen.
+
+## `CheckboxNode`
+
+```swift
+public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
+  public enum CheckState { case unchecked, checked, mixed }
+
+  public var touchBounds: CGRect?
+  public private(set) var state: CheckState
+  public var statePublisher: AnyPublisher<CheckState, Never>
+  public var isEnabled: Bool
+  public var accessibilityIdentifier: String?
+
+  public init(
+    uncheckedTexture: SKTexture, checkedTexture: SKTexture,
+    mixedTexture: SKTexture? = nil, size: CGSize)
+
+  public func setState(_ state: CheckState, notify: Bool = false)
+}
+```
+
+Touch handling is `Button`'s — one-finger tracking, `touchBounds` widening for
+small artwork, release inside the hit area to commit, re-entry after dragging
+out — but the control carries a value rather than firing an action.
+
+The third state is opt-in: passing a `mixedTexture` enables it. A tap cycles
+`unchecked ⇄ checked` and maps `mixed` to `checked`, so `setState(.mixed)` is
+the only way into `mixed`, called by the code that summarises the underlying
+collection. A two-state control asked for `mixed` keeps the unchecked artwork
+and still reports `mixed` as its value; the checked picture would contradict
+that value.
+
+`setState(_:notify:)` is quiet by default, so a panel can seed the box from
+stored state without the change echoing back into the store. `statePublisher`
+replays the current state on subscribe, so one sink both seeds and updates a
+label.
+
+There is no press highlight: the texture swaps on release, so the drawn state
+changes only when the tap commits. Disabling dims the control to 40% alpha and
+takes it out of the accessibility tree with a `.layoutChanged` post on the edge,
+exactly as `Button` does.
+
+The accessibility value strings are `"unchecked"`, `"checked"` and `"mixed"`,
+in English, since this module has no bundle to localize against. Localize them
+at the call site.
+
+Gallery: `Examples/ControlsGallery`, Checkbox screen.
+
+## `ModalOverlayNode`
+
+```swift
+public final class ModalOverlayNode: SKNode {
+  public typealias AccessibilityPosting =
+    @MainActor (UIAccessibility.Notification) -> Void
+
+  public var onDismissed: (() -> Void)?
+  public var animationDuration: TimeInterval
+  public var coverSize: CGSize
+
+  public init(
+    coverSize: CGSize, panel: SKNode, panelSize: CGSize,
+    dimColor: UIColor = UIColor(white: 0, alpha: 0.5),
+    dismissesOnBackgroundTap: Bool = false,
+    postAccessibilityNotification: @escaping AccessibilityPosting = …)
+
+  public func present(in parent: SKNode, animated: Bool = true)
+  public func dismiss(animated: Bool = true)
+}
+```
+
+The chrome around a modal panel: an input barrier, a dimmer, and the slide-in
+that carries the panel onto the screen.
+
+The barrier is one sprite covering the scene with `isUserInteractionEnabled`
+set. SpriteKit delivers a touch to the frontmost interactive node containing the
+point, so that sprite receives every touch inside the cover and the caller does
+not disable and re-enable the nodes behind it. The same sprite is the dimmer,
+drawn in `dimColor`.
+
+`present` posts `.layoutChanged` and `dismiss` posts it again once the overlay
+has left the tree; `onDismissed` runs after the removal, so a caller that
+rebuilds its scene from that callback is not doing it while the overlay is still
+a child. iOS caches the accessibility element list: without those posts it keeps
+offering the elements collected before the panel appeared, and VoiceOver focus
+lands on a button behind the panel. The poster is injected so a test can pin
+edge-only posting without observing the real notification.
+
+Set `coverSize` and the node's `position` from the scene's layout pass: the
+cover is centred on the node's origin, so `overlay.position = CGPoint(x:
+scene.frame.midX, y: scene.frame.midY)` covers a scene at either anchor point.
+A cover sized once at init no longer matches the scene after a rotation, and the
+uncovered strip passes touches to the nodes behind it.
+
+**Not verified**: the node sets `accessibilityViewIsModal`, but whether
+SpriteKit's accessibility container honours it on a device was not established
+in the change that added this, and a simulator unit test cannot answer it. The
+`.layoutChanged` posts are verified and are what makes VoiceOver re-collect its
+elements. A game needing guaranteed containment should also hide the layer
+behind the modal.
+
+The alert *content* is not shipped. A title with two buttons is a
+`NineSliceNode`, a `ThemedLabel` and two `Button`s composed at the call site —
+about thirty lines, all of them styling decisions specific to one game. The
+gallery's Modal screen is that recipe.
+
+Gallery: `Examples/ControlsGallery`, Modal screen.
+
+## `TextInputNode`
+
+```swift
+public final class TextInputNode: SKSpriteNode, UIAccessibilityIdentification {
+  public struct Style {
+    public var font: UIFont
+    public var textColor: UIColor
+    public var tintColor: UIColor
+    public var placeholderColor: UIColor
+    public var textInset: CGFloat
+    public var keyboardType: UIKeyboardType
+    public var returnKeyType: UIReturnKeyType
+  }
+
+  public var text: String
+  public var textPublisher: AnyPublisher<String, Never>
+  public var editingEndedPublisher: AnyPublisher<String, Never>
+  public var accessibilityIdentifier: String?
+
+  public init(size: CGSize, style: Style, placeholder: String = "")
+
+  public func beginEditing()
+  public func endEditing()
+  public func syncOverlayFrame()
+  public func detachOverlay()
+}
+```
+
+Single-line text entry, as a real `UITextField` positioned over the scene.
+
+A field drawn from sprites has to implement a caret, selection handles, a
+keyboard accessory, autocorrect, dictation, the loupe and a VoiceOver element.
+This node is instead a rectangle of scene geometry with a `UITextField` held
+over it, placed through `screenRect(of:)` so it tracks the node under any scale
+mode.
+
+- **The overlay exists whenever the node is in a presented scene.** `text` reads
+  and writes the field, so the string has one representation rather than a
+  SpriteKit label mirroring the field.
+- **The frame is re-derived on demand, not watched.** `syncOverlayFrame()` is a
+  plain method; the documented call sites are the scene's `didChangeSize(_:)`
+  and any camera or layout move. The node installs no registry and no per-frame
+  hook. It skips the update while the scene has no area yet: a scene presented
+  from `viewDidLoad` is zero-sized until the first layout pass, and converting
+  through it yields a NaN rect that `CALayer` raises on.
+- **Call `detachOverlay()` from the scene's `willMove(from view:)`.** The
+  overlay is a subview of the `SKView`, not of anything the scene owns, so
+  presenting a different scene leaves the field on screen over it, still taking
+  touches. SpriteKit does not report that transition to a node.
+  `removeFromParent()` also tears the overlay down, but takes the node out of
+  the scene with it, so a scene presented a second time comes back without its
+  field. `detachOverlay()` keeps the node and its text, and the next
+  `syncOverlayFrame()` puts a fresh field up. There is no `deinit` teardown
+  either: a `deinit` is nonisolated and cannot touch a main-actor `UIView`
+  without a strict-concurrency violation.
+- **The node does not move content out of the keyboard's way.** Which nodes
+  move, and by how much, depends on the scene's layout. Observe
+  `UIResponder.keyboardWillChangeFrameNotification`, read
+  `keyboardFrameEndUserInfoKey`, and move the content the caller knows about —
+  the gallery's Text input screen carries that recipe.
+- **The node draws nothing.** Put a `NineSliceNode` behind it for a field
+  background.
+
+VoiceOver and UI automation read the `UITextField`, as they do any UIKit control
+in the view hierarchy. The node sets `isAccessibilityElement = false` so one
+control does not become two stops, and `accessibilityLabel` and
+`accessibilityIdentifier` forward to the field.
+
+Gallery: `Examples/ControlsGallery`, Text input screen.
 
 ## `SceneMetrics`
 
@@ -280,10 +672,11 @@ public protocol FontRegistering {
 public struct FontLoader: FontRegistering {}
 ```
 
-Fonts in an app target are listed in `Info.plist` and registered by the system.
-Fonts inside an SPM resource bundle are not — nothing registers them, so
-`UIFont(name:size:)` returns `nil` and `SKLabelNode` silently falls back to
-Helvetica. Registering explicitly, early, is the fix.
+Fonts in an app target are listed under `UIAppFonts` in `Info.plist` and
+registered by the system at launch. A font inside an SPM resource bundle has no
+such list, so it is never registered: `UIFont(name:size:)` returns `nil` and
+`SKLabelNode` falls back to Helvetica without logging. Call
+`registerFonts(in:extensions:)` at launch, before the first label is built.
 
 `register(fontsAt:)` throws `FontRegistrationError.registrationFailed(url:underlying:)`
 on the first file Core Text rejects; a font that is already registered counts as
@@ -314,3 +707,35 @@ The cost of that mechanism: the inherited `text`, `fontSize` and `fontColor`
 are **inert** on this class — assigning them silently does nothing, because the
 label draws from the attributes. Use `displayText`, `pointSize` and
 `displayColor`, which re-render on assignment.
+
+### Multiline and truncation
+
+No helper ships for this: `SKLabelNode`'s own properties do the work, on
+`ThemedLabel` too, whose `attributedText` was measured and does not interfere
+with them. Set `numberOfLines`, `lineBreakMode` and `preferredMaxLayoutWidth`;
+the settings survive a `displayText` change, so a label configured once stays
+configured.
+
+Two measured facts about `numberOfLines`. SpriteKit logs nothing in either case,
+so both show up as a layout that is wrong by one line:
+
+- **The limit is off by one from its name.** `numberOfLines = 2` draws *three*
+  lines, `3` draws four, and so on. To show k lines, set `numberOfLines` to
+  k - 1. A panel sized for the number the caller asked for overflows by exactly
+  one line.
+- **`numberOfLines = 1` does not wrap at all.** At one line the label ignores
+  `preferredMaxLayoutWidth` entirely, for every `lineBreakMode` and in either
+  property order, so a one-line clamp renders at the string's full width and
+  runs past its panel. Shorten the string before assigning it.
+
+**Exactly two rendered lines is therefore unreachable**: `numberOfLines = 1`
+does not wrap, and `numberOfLines = 2` draws three.
+
+A plain `SKLabelNode` counts the same way, so this is SpriteKit's behaviour
+rather than `ThemedLabel`'s, and it is documented here rather than worked around
+in the class. `ThemedLabelSpec` pins all of it by counting rendered lines from
+the pixels, not from `calculateAccumulatedFrame()`, whose reported height is one
+line short of what is drawn.
+
+Gallery: `Examples/ControlsGallery`, Labels screen, which shows the wrapped,
+limited and unclamped cases side by side.

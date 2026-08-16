@@ -14,8 +14,8 @@ final class FontLoaderSpec: QuickSpec {
       }
       it("surfaces the failure instead of printing it") {
         // The behaviour this replaces: logging to the console and carrying on,
-        // so the app ships with the wrong typeface and nobody finds out until
-        // a screenshot review.
+        // which ships the app with the fallback typeface and no failure any
+        // build step can catch.
         let missing = URL(fileURLWithPath: "/dev/null/NotAFont.ttf")
 
         expect { try FontLoader().register(fontsAt: [missing]) }
@@ -31,8 +31,8 @@ final class FontLoaderSpec: QuickSpec {
 
     context("registerFonts(in:)") {
       it("reports a bundle that ships no fonts") {
-        // Catches the resource rule that quietly dropped the font files —
-        // otherwise invisible until someone notices the wrong typeface.
+        // Catches a resource rule that dropped the font files. The only other
+        // symptom is text rendered in the fallback typeface.
         let bundle = Bundle(for: FontLoaderSpec.self)
 
         expect { try FontLoader().registerFonts(in: bundle, extensions: ["nosuchextension"]) }

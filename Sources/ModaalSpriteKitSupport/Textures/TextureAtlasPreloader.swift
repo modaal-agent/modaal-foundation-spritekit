@@ -7,9 +7,9 @@ import SpriteKit
 /// Gets texture atlases into GPU memory before anything tries to draw them.
 ///
 /// The first use of a texture decodes and uploads it, on the frame that needs
-/// it. For a sprite that appears mid-animation, that is a visible hitch. Doing
-/// it up front, behind the splash gate, moves the cost somewhere nobody is
-/// watching.
+/// it. For a sprite that appears mid-animation, that frame runs long and the
+/// animation stutters. Preloading behind the splash gate moves the decode and
+/// upload to a screen with nothing animating on it.
 ///
 /// sourcery: CreateMock
 public protocol TexturePreloading {

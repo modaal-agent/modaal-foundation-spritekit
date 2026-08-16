@@ -31,8 +31,9 @@ final class SKTextureDrawingSpec: QuickSpec {
         expect(observedScale) == 3
       }
       it("returns nil for a size that rounds down to no pixels") {
-        // A zero-width bitmap context cannot be created; returning nil beats
-        // the CoreGraphics console error and a texture nobody can draw.
+        // A zero-width bitmap context cannot be created. Returning nil lets
+        // the caller handle it, where constructing the context anyway logs a
+        // CoreGraphics error and yields a texture with nothing in it.
         expect(SKTexture.draw(size: .zero, scale: 2) { _, _, _ in }).to(beNil())
         expect(SKTexture.draw(size: CGSize(width: 10, height: 0), scale: 2) { _, _, _ in }).to(beNil())
       }

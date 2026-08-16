@@ -8,18 +8,18 @@ import UIKit
 
 /// A tappable sprite.
 ///
-/// SpriteKit has no button, so every game grows one. This is that one, with
-/// the parts that are easy to get wrong already handled:
+/// SpriteKit ships no button type. This one handles three things a
+/// `touchesEnded`-only implementation does not:
 ///
 /// - **One finger at a time.** The touch that started the press is tracked by
 ///   identity, so a second finger landing elsewhere cannot cancel or trigger
-///   it. `touches.first` — the obvious spelling — does exactly that.
+///   it. Reading `touches.first` instead lets a second finger do both.
 /// - **A hit area independent of the artwork.** `touchBounds` defaults to the
-///   sprite's frame and can be widened, so a small glyph still gets a
-///   finger-sized target without a transparent border in the asset.
+///   sprite's frame and can be widened, so a small glyph gets a finger-sized
+///   target without a transparent border in the asset.
 /// - **Re-entry.** Dragging off the button un-highlights it, dragging back
-///   re-highlights, and only lifting inside fires the action — the platform
-///   behaviour people expect from every other button they have ever used.
+///   re-highlights, and only lifting inside fires the action — `UIControl`'s
+///   touch-up-inside behaviour.
 ///
 /// Set `isUserInteractionEnabled` on ancestors as usual; this node sets its
 /// own.
@@ -54,8 +54,8 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
   /// artwork a comfortable target.
   public var touchBounds: CGRect?
 
-  /// A sprite behind the button that can be hidden while pressed, for the
-  /// classic "the button sank into the page" look.
+  /// A sprite behind the button that can be hidden while pressed, so the button
+  /// reads as sinking into the page.
   public var backgroundShadow: SKSpriteNode?
 
   /// Whether pressing hides `backgroundShadow`.
@@ -96,9 +96,9 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
 
     isUserInteractionEnabled = true
 
-    // SpriteKit draws pixels, not views, so nothing about a button is visible
-    // to VoiceOver — or to any UI automation — unless the node says so. A game
-    // whose entire interface is these controls is otherwise unreachable.
+    // A SpriteKit node is drawn, not laid out as a view, so it is reported to
+    // VoiceOver and to UI automation only when it sets these two properties
+    // itself. Left unset, this button has no accessibility element at all.
     isAccessibilityElement = true
     accessibilityTraits = .button
 
@@ -240,13 +240,14 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
   private func applyState() {
     // Assigned rather than answered from an overridden getter: SpriteKit's
     // accessibility container reads the stored property when it collects the
-    // scene's elements, so a computed override is simply not consulted and a
-    // disabled — often invisible — control stays focusable.
+    // scene's elements, so it never calls a computed override and a disabled
+    // control stays focusable.
     //
-    // And the list is *cached*: without the notification, iOS keeps offering
-    // the controls it collected last time, so VoiceOver still lands on a
-    // button hidden behind a modal panel. Posted only on the enabled/disabled
-    // edge — one per press would be an announcement storm.
+    // The collected list is then cached, so the change needs the
+    // `.layoutChanged` post as well; without it iOS keeps offering the
+    // controls from the previous collection and VoiceOver focuses a button
+    // behind a modal panel. The post is made on the enabled/disabled edge
+    // only — posting once per press would interrupt VoiceOver on every tap.
     let isNowAccessible = state != .disabled
     if isAccessibilityElement != isNowAccessible {
       isAccessibilityElement = isNowAccessible

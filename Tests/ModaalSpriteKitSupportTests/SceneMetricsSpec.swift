@@ -53,8 +53,9 @@ final class SceneMetricsSpec: QuickSpec {
         expect(sut.safeAreaPosition(at: .center)) == CGPoint(x: safeArea.midX, y: safeArea.midY)
       }
       it("differs from the full-scene position when chrome is present") {
-        // The whole point: a score label pinned to `.top` of the scene sits
-        // under the notch; pinned to `.top` of the safe area it does not.
+        // The case the safe-area lookup exists for: a score label pinned to
+        // `.top` of the scene sits under the notch, and the same label pinned
+        // to `.top` of the safe area clears it.
         let safeArea = CGRect(x: 0, y: 34, width: 400, height: 800 - 34 - 47)
         let sut = SceneMetrics(
           sceneSize: CGSize(width: 400, height: 800),

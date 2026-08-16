@@ -6,10 +6,10 @@ import Foundation
 
 /// Background music: one looping track at a time.
 ///
-/// Separate from `SoundEffectsPlaying` because the two want opposite things —
-/// effects are many, short, and overlapping; music is one, long, and must
-/// survive interruptions, backgrounding, and someone unplugging their
-/// headphones.
+/// Separate from `SoundEffectsPlaying` because the two have different
+/// requirements: effects are many, short and overlapping, and are pooled;
+/// music is a single long track that has to keep its position across
+/// interruptions, backgrounding and route changes.
 ///
 /// sourcery: CreateMock
 public protocol MusicPlaying: AnyObject {
@@ -54,10 +54,10 @@ public protocol AudioSessionActivating: AnyObject {
   /// Put the session in a category that mixes with other apps' audio and
   /// honours the ringer switch, then activate it.
   ///
-  /// This is the right category for game music: someone playing with their own
-  /// podcast on should keep hearing the podcast, and nobody expects a game to
-  /// play through a silenced phone. Games that must be heard over the silent
-  /// switch — a rhythm game, say — want `.playback` instead, which is a
-  /// product decision, not a default.
+  /// The ambient category has two consequences for game music: another app's
+  /// audio keeps playing alongside it, and the ringer switch silences it. A
+  /// game whose audio must be heard over the silent switch — a rhythm game,
+  /// say — needs `.playback`. That is a decision about the product, so it is a
+  /// different `AudioSessionActivating` rather than a parameter here.
   func activateAmbientPlayback() throws
 }

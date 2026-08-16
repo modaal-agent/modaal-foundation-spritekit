@@ -69,18 +69,40 @@ curves as `SKActionTimingFunction` values, applied through
 from **any** bundle, which `SKTextureAtlas(named:)` cannot do; it vends rotated
 and trimmed sprites as nodes of their authored size, and its errors name the
 file and the fix. Plus a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
-with persisted volumes and injectable collaborators), the `Button` and `Slider`
-controls — touch-tracked by identity and registered with VoiceOver and UI
-automation out of the box — `SceneMetrics` for laying out against unit points
-and the safe area, runtime font registration for fonts shipped in a package,
-and `ThemedLabel`, the `SKLabelNode` subclass that renders the `UIFont` it was
-given instead of falling back to Times New Roman.
+with persisted volumes and injectable collaborators), and the control slate:
+`Button`, `Slider` and `CheckboxNode` — touch-tracked by identity and registered
+with VoiceOver and UI automation out of the box — `ModalOverlayNode` for the
+input barrier, dimmer and slide around a caller-composed panel, and
+`TextInputNode`, which holds a real `UITextField` over the scene rather than
+rebuilding a caret and a selection loupe out of sprites. On the display side
+`TiledNode`, `NineSliceNode`, `ProgressBarNode` and `TextureFilledLabelNode`: a
+seamless fill that removes per-orientation background art, cap-inset stretching
+that makes one panel texture serve every panel size, a determinate bar whose
+caps stay round at every value, and text cut out of a texture. Plus
+`SceneMetrics` for laying out against unit points and the safe area, runtime
+font registration for fonts shipped in a package, and `ThemedLabel`, the
+`SKLabelNode` subclass that renders the `UIFont` it was given instead of falling
+back to Times New Roman.
 
 **`ModaalSpriteKitRIBs`** — `BaseScene` with a lifecycle publisher and
 safe-area-aware layout; `SceneNavigator`, the `UIViewController` that owns the
 `SKView`, behind the `SceneNavigable` protocol routers actually depend on;
 `SceneRouting` / `NodeRouting` for the two RIB shapes; and the `Router`
 operations for attaching a child RIB as a scene or as a node in the right order.
+
+## Example app
+
+[`Examples/ControlsGallery`](Examples/ControlsGallery) is an iOS app with one
+demo screen per shipped control, built against the working tree by path. Its
+test suite pins each screen's rendering with screenshot comparisons against
+committed reference PNGs; CI generates, builds and tests it on every push. See
+[its README](Examples/ControlsGallery/README.md) for running and re-recording.
+
+Its artwork is a worked example of the atlas path: the source PNGs sit outside
+every build tree in `Examples/ControlsGallery/Art/Gallery`, and
+[`Scripts/pack-atlases.sh`](Examples/ControlsGallery/Scripts/pack-atlases.sh)
+packs them with [`atlaspack`](https://github.com/modaal-agent/atlaspack) into
+the committed page and name map that `TextureAtlasLoader` reads.
 
 ## Platforms
 
@@ -96,13 +118,20 @@ Language mode does not propagate through `import` — a Swift 6 consumer can use
 this package regardless — but annotations do, which is why the checking is on
 from the first commit rather than added later.
 
-At `0.1.1` the checking reports **88 warnings**, spread across all three modules
+The checking currently reports **114 warnings**, spread across all three modules
 and their test targets: SpriteKit's main-actor isolation reached from
 synchronous nonisolated code, non-`Sendable` captures, and static properties of
-non-`Sendable` type. The atlas types (`AtlasFrame`, `AtlasNameMap`,
-`LoadedAtlas`, `TextureAtlasLoader`) are already `Sendable`, because loading is
-meant to happen off the main thread. CI does not fail on these warnings; when the
-count reaches zero it will.
+non-`Sendable` type. It was 88 at `0.1.1`. Every warning added since is in a
+*spec*, where a `QuickSpec` closure builds a node or a view — the same pattern
+`ButtonSpec` and `SliderSpec` carry. `TextInputNodeSpec` accounts for most of
+them, because its harness stands up a `UIWindow`, an `SKView` and a presented
+scene. `Sources/` has added none. Fixing the specs belongs to a Swift 6 pass
+over the whole test suite.
+
+The atlas types (`AtlasFrame`, `AtlasNameMap`, `LoadedAtlas`,
+`TextureAtlasLoader`) are already `Sendable`, because loading is meant to happen
+off the main thread. CI does not fail on these warnings; when the count reaches
+zero it will.
 
 ## Tests
 
@@ -117,7 +146,9 @@ Scripts/test.sh
 TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
 ```
 
-195 tests across three suites. The texture-atlas fixture they read is generated
+364 tests across three suites, plus 54 in the example app's own package
+([`Examples/ControlsGallery/Scripts/test.sh`](Examples/ControlsGallery/Scripts/test.sh),
+which CI runs as a second job). The texture-atlas fixture they read is generated
 by [`Scripts/make-atlas-fixture.py`](Scripts/make-atlas-fixture.py), not
 hand-authored — see [docs/ModaalSpriteKitSupport.md](docs/ModaalSpriteKitSupport.md).
 

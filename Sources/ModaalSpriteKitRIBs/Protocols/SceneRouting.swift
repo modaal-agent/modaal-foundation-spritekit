@@ -5,11 +5,12 @@ import CombineRIBs
 
 /// A RIB whose surface is a whole scene.
 ///
-/// Deliberately `Routing`, not `ViewableRouting`: a scene RIB does not own a
-/// view controller and does not present itself. It exposes its scene, and the
+/// Deliberately `Routing`, not `ViewableRouting`: a scene RIB owns no view
+/// controller and does not present itself. It exposes its scene, and the
 /// *parent* router hands that scene to the `SceneNavigable` for presentation.
-/// Keeping presentation in the parent is what lets a scene be swapped with a
-/// transition — the child cannot know what it is transitioning from.
+/// Presenting from the parent is what makes a transition possible, since an
+/// `SKTransition` needs both the outgoing and the incoming scene and only the
+/// parent holds both.
 ///
 /// sourcery: CreateMock
 public protocol SceneRouting: Routing {

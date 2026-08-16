@@ -42,9 +42,9 @@ public extension Router {
   /// The node leaves the tree first: the RIB stays active until its surface is
   /// gone, so a teardown callback still has a live interactor to run on.
   ///
-  /// This does not animate. Slide-outs and fades belong in the interactor,
-  /// which calls this from the animation's completion — that way the RIB
-  /// outlives its own exit animation.
+  /// This does not animate. Run slide-outs and fades in the interactor and
+  /// call this from the animation's completion, so the RIB is still attached
+  /// while its exit animation plays.
   func detachNode(_ child: NodeRouting, completion: (() -> Void)? = nil) {
     child.node.skNode.removeFromParent()
     detachChild(child)
@@ -54,9 +54,9 @@ public extension Router {
   /// The first attached child of the given routing type.
   ///
   /// Use this instead of indexing into `children`. Position-based lookup
-  /// (`children.last as? SomeRouting`) reads whichever child happens to be
-  /// last, which is correct right up until the router gains a second, longer
-  /// lived child — and then it silently returns the wrong RIB or nil.
+  /// (`children.last as? SomeRouting`) reads whichever child is last, so it
+  /// returns the wrong RIB — or `nil` — as soon as the router attaches a
+  /// second child that outlives the first.
   ///
   /// `CombineRIBs` also offers `lastChild(typeOf:)` and `hasNoChild(typeOf:)`
   /// for the same reason.

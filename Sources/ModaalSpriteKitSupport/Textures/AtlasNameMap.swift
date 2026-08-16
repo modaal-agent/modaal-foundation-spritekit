@@ -67,11 +67,10 @@ public struct AtlasFrame: Equatable, Sendable {
   /// across and `frame.w` down.
   ///
   /// Every bounds, overlap and sub-texture computation goes through this one
-  /// property, because reading it the other way does not fail loudly — it
-  /// reports sprites overlapping each other and running off the page edge on a
-  /// map that is perfectly valid, and the natural conclusion is that the export
-  /// is broken rather than the reader. That happened on a real 136-sprite
-  /// export: 17 false overlaps and 2 false out-of-bounds.
+  /// property. Using `frame` directly for a rotated sprite reports overlaps and
+  /// out-of-bounds rects for a valid map: on a 136-sprite export it produced 17
+  /// false overlaps and 2 false out-of-bounds, which read as a broken export
+  /// rather than a reader bug.
   public var sheetRect: AtlasRect {
     rotated
       ? AtlasRect(x: frame.x, y: frame.y, w: frame.h, h: frame.w)
@@ -119,11 +118,11 @@ public struct AtlasNameMap: Equatable, Sendable {
   ///   - page: The page number this map is for, taken from the filename.
   ///   - file: The filename, used only to name the file in errors.
   ///
-  /// Everything rejected here is something that would otherwise put wrong
-  /// pixels on screen. Schema breadth — unknown keys, digest freshness, page
-  /// budgets — is the packer's `verify` step's job, and it runs at author time
-  /// where a person can act on it; repeating it at every launch would cost the
-  /// user's frame budget to re-discover what CI already knows.
+  /// Each check here rejects a map that would otherwise put wrong pixels on
+  /// screen. Wider schema checking — unknown keys, digest freshness, page
+  /// budgets — belongs to the packer's `verify` step, which runs at author time
+  /// and reports to a person who can re-export. Running those checks here would
+  /// spend launch time reaching the same verdict CI already has.
   public static func decode(_ data: Data, page: Int, file: String) throws -> AtlasNameMap {
     let raw: RawMap
     do {
@@ -153,10 +152,10 @@ public struct AtlasNameMap: Equatable, Sendable {
         throw TextureAtlasError.duplicateName(name, file: file)
       }
 
-      // `pivot` looks like a key that can be ignored and is not. Enabling
-      // "write pivot points" in a packer stamps it on *every* frame; a
-      // non-default value that gets dropped moves the sprite by up to its own
-      // width and height, on a map that passes every other check.
+      // `pivot` has to be checked rather than ignored. Enabling "write pivot
+      // points" in a packer stamps it on *every* frame, and a non-default value
+      // that gets dropped moves the sprite by up to its own width and height,
+      // on a map that passes every other check.
       if let pivot = rawFrame.pivot, !Self.isDefaultPivot(pivot) {
         throw TextureAtlasError.unsupportedPivot(sprite: name, file: file)
       }
@@ -197,11 +196,12 @@ public struct AtlasNameMap: Equatable, Sendable {
 
   /// `(0.5, 0.5)` — the centre, and `SKSpriteNode`'s own default anchor.
   ///
-  /// Any other pivot is refused **by name** rather than honoured, because
-  /// whether a producer measures pivot y from the top or the bottom is not
-  /// settled, both readings are self-consistent, and pivot moves no pixel — so
-  /// a wrong guess cannot be caught by looking at the result. Refusing is the
-  /// only option that cannot be silently wrong.
+  /// Any other pivot throws `unsupportedPivot` with the sprite's name rather
+  /// than being applied. Producers disagree on whether pivot y is measured from
+  /// the top or the bottom of the frame, both readings decode without error,
+  /// and applying a pivot changes only the anchor point — so a sprite honoured
+  /// under the wrong reading is drawn offset with nothing to indicate which
+  /// reading was used. Throwing names the sprite and the file instead.
   private static func isDefaultPivot(_ pivot: RawPivot) -> Bool {
     abs(pivot.x - 0.5) < 0.0001 && abs(pivot.y - 0.5) < 0.0001
   }
@@ -213,8 +213,8 @@ public struct AtlasNameMap: Equatable, Sendable {
 /// the rest of the package sees.
 ///
 /// Unknown keys — `meta.smartupdate`, a producer's own extras — are ignored by
-/// `Decodable` rather than rejected, which is what lets an unmodified export
-/// from any of the supported packers load.
+/// `Decodable` rather than rejected, so an unmodified export from any of the
+/// supported packers decodes without being edited first.
 private struct RawMap: Decodable {
   let frames: [String: RawFrame]
   let meta: RawMeta

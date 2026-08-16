@@ -8,10 +8,11 @@ import ModaalSpriteKitUtils
 
 /// Pooled `AVAudioPlayer` sound effects.
 ///
-/// Each effect owns a small pool of preloaded players, rotated least-recently
-/// used. That is what lets a tap sound overlap itself without the decode cost
-/// of building a player per play — and without one player cutting off its own
-/// previous note.
+/// Each effect owns a small pool of preloaded players, rotated
+/// least-recently-used. A repeated tap sound therefore starts on a second
+/// player while the first is still sounding: no player is restarted mid-note,
+/// and no player is constructed on the play path, where the decode would be
+/// audible as a delay.
 ///
 /// Thread-safe: preloading typically runs on a worker while playback is
 /// triggered from scene touch handlers on the main thread.
@@ -50,8 +51,9 @@ public final class SoundEffectsPlayer: SoundEffectsPlaying {
 
     for effect in effects {
       let players = (0..<max(1, effect.playerCount)).compactMap { _ -> AudioPlaying? in
-        // A missing or unreadable sound file must not take the app down: the
-        // effect simply becomes silent, and the app is still playable.
+        // A missing or unreadable file yields no player, which leaves this
+        // effect with an empty pool. `play(_:)` then returns without sounding,
+        // rather than the preload failing and taking the launch with it.
         guard let player = try? makePlayer(effect.url) else { return nil }
         player.volume = volume
         player.prepareToPlay()
@@ -77,10 +79,10 @@ public final class SoundEffectsPlayer: SoundEffectsPlaying {
 
     let player = players.remove(at: index)
     players.append(player)
-    // Write the rotated pool back. `players` is a value-type copy; mutating it
-    // and dropping it on the floor — which is what a `[pool]`-style capture
-    // does — leaves the rotation as a silent no-op and sends every play to the
-    // same end of the pool.
+    // Write the rotated pool back. `players` is a copy of the array in
+    // `pools`, so a version of this that rotates a local and never assigns it
+    // — the shape a `[pool]`-style capture produces — leaves `pools` unchanged
+    // and hands every play the same first free player.
     pools[effect.key] = players
     lock.unlock()
 

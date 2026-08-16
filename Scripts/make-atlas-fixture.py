@@ -3,11 +3,11 @@
 # Licensed under the MIT License. See LICENSE file for details.
 """Generate the texture-atlas test fixture: source sprites, a page, and maps.
 
-The fixture the loader tests read is checked in, but it is NOT hand-authored —
-it comes from here. That matters: the tests assert that a vended sprite node
-renders **byte-identical** to its source PNG, and an assertion like that is only
-worth anything if the fixture's geometry is something a reader can check. A
-committed binary blob would agree with whatever the loader happens to do.
+The fixture the loader tests read is checked in, but it is generated here
+rather than hand-authored. The tests assert that a vended sprite node renders
+**byte-identical** to its source PNG, and this script is where a reader can
+check the geometry that assertion is made against; a hand-authored binary would
+have to be trusted instead.
 
     Scripts/make-atlas-fixture.py Tests/ModaalSpriteKitSupportTests/Fixtures
 
@@ -161,7 +161,7 @@ class Sprite:
 
     @property
     def sheet_w(self) -> int:
-        """Width on the page — the transpose is the whole point of `rotated`."""
+        """Width on the page: `rotated` swaps the content's width and height."""
         return self.content_h if self.rotated else self.content_w
 
     @property

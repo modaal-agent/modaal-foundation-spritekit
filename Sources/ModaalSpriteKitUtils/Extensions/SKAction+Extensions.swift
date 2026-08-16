@@ -8,7 +8,8 @@ public extension SKAction {
   ///
   /// `timingMode` is a mutable property on a reference type, so setting it on
   /// a shared action would retime every other use of that same instance.
-  /// Copying keeps the composition expression-shaped and side-effect free:
+  /// Returning a copy also lets the timing be applied inline, inside the
+  /// `sequence` that uses it:
   ///
   /// ```swift
   /// node.run(.sequence([

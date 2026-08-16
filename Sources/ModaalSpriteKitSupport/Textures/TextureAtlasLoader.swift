@@ -82,9 +82,9 @@ public struct TextureAtlasLoader: TextureAtlasLoading, Sendable {
 
   /// Every `<Name>.<n>.json` present in the bundle, in page order.
   ///
-  /// Stops at the first gap rather than scanning the bundle: a missing page 2
-  /// with a page 3 present is a broken export, and quietly loading 1 and 3
-  /// would turn it into a handful of missing sprites instead of an error.
+  /// Stops at the first gap rather than scanning the bundle. A missing page 2
+  /// with a page 3 present is a broken export; loading 1 and 3 anyway would
+  /// report it as a handful of `nil` sprite lookups instead of an error.
   private static func pageMapURLs(for descriptor: AtlasDescriptor) -> [URL] {
     var urls: [URL] = []
     var page = 1
@@ -102,12 +102,13 @@ public struct TextureAtlasLoader: TextureAtlasLoading, Sendable {
 
 /// The loaded table. Immutable once built.
 ///
-/// `@unchecked` because `SKTexture` carries no `Sendable` conformance. What is
-/// being claimed is narrow and true: every stored property is a `let` assigned
-/// during `init`, and the textures are read-only handles from there on. What is
-/// **not** claimed is that the nodes this vends may be used from anywhere —
-/// building an `SKNode` off-main is fine, attaching one to a running scene is
-/// not, and that is the caller's business as it is with any other node.
+/// `@unchecked` because `SKTexture` carries no `Sendable` conformance. The
+/// conformance claims exactly this much: every stored property is a `let`
+/// assigned during `init`, and the textures are read-only handles from there
+/// on, so the table itself can be read from any thread. It says nothing about
+/// the nodes this vends. Building an `SKNode` off the main thread is allowed;
+/// attaching one to a running scene is main-thread work, here as for any other
+/// node.
 final class LoadedTextureAtlas: LoadedAtlas, @unchecked Sendable {
 
   let name: String
@@ -137,16 +138,15 @@ final class LoadedTextureAtlas: LoadedAtlas, @unchecked Sendable {
     let image = SKSpriteNode(texture: subTexture(for: frame))
 
     // The child is sized to the SHEET rect — its own pixels. Sizing it to the
-    // source dimensions instead would *stretch* a rotated sprite into the right
-    // bounding box rather than turning it, which looks nearly right at a
-    // glance and is wrong everywhere.
+    // source dimensions instead stretches a rotated sprite to fill the right
+    // bounding box rather than turning it, so the sprite lands in the correct
+    // place with its width and height swapped.
     image.size = CGSize(width: sheet.w, height: sheet.h)
 
     if frame.rotated {
-      // Recovery is counter-clockwise. The wrong direction is not obviously
-      // wrong to look at — on a near-uniform sprite the two differ by very
-      // little — so this is pinned by a pixel comparison in the tests, not by
-      // eye.
+      // Recovery is counter-clockwise. A near-uniform sprite looks much the
+      // same rotated either way, so the direction is pinned by a pixel
+      // comparison in the tests rather than by inspection.
       image.zRotation = .pi / 2
     }
 
@@ -177,8 +177,8 @@ final class LoadedTextureAtlas: LoadedAtlas, @unchecked Sendable {
   ///
   /// `SKTexture(rect:in:)` takes **normalized, bottom-left-origin** coordinates
   /// and the map is in top-left pixels, so this is where the y-flip happens.
-  /// Sub-textures share the page's memory — that is the entire point of an
-  /// atlas — so this is cheap enough to do per call.
+  /// A sub-texture references the page's pixels rather than copying them, so
+  /// calling this per lookup costs a texture handle, not a texture.
   private func subTexture(for frame: AtlasFrame) -> SKTexture {
     let page = pages[frame.page - 1]
     let sheet = frame.sheetRect

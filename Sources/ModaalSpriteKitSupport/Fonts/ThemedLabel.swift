@@ -6,15 +6,14 @@ import Foundation
 import SpriteKit
 import UIKit
 
-/// A label that actually renders in the font it was given.
+/// A label that renders in the `UIFont` it was given.
 ///
-/// The obvious spelling — `SKLabelNode(fontNamed: font.fontName)` — is a trap.
-/// `fontNamed:` takes a *PostScript* name, and when it cannot resolve one it
-/// falls back to Times New Roman without saying anything. A family name like
-/// `"SF Pro Text"` is not a PostScript name, and the system font's real name
-/// is private (`".SFUI-Regular"`), which Core Text will not look up either.
-/// The result is a screen of serif text next to correctly-rendered chrome, and
-/// no error anywhere.
+/// `SKLabelNode(fontNamed: font.fontName)` does not. `fontNamed:` takes a
+/// *PostScript* name, and falls back to Times New Roman when it cannot resolve
+/// one. A family name like `"SF Pro Text"` is not a PostScript name, and the
+/// system font's real name is private (`".SFUI-Regular"`), which Core Text
+/// will not look up either. Both cases render serif text beside
+/// correctly-rendered chrome, with nothing logged.
 ///
 /// Setting `attributedText` with a real `UIFont` skips name resolution
 /// entirely, so any font the caller can resolve — including the system font —

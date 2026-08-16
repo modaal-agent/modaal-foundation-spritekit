@@ -23,3 +23,19 @@ jobs:
         # runtime's first available iPhone by UDID rather than naming a device,
         # because the runner image's device set changes between releases.
         run: Scripts/test.sh
+
+  gallery:
+    name: iOS — controls gallery
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate, build, test
+        # The gallery's own one-command gate: xcodegen generate, build the
+        # app, then test the GalleryMain package — unit specs plus the
+        # screenshot comparisons against the committed reference PNGs, which
+        # pin each screen's rendering without an artifact store.
+        run: Examples/ControlsGallery/Scripts/test.sh

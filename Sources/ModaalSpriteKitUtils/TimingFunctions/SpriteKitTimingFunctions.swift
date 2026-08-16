@@ -16,10 +16,10 @@ import SpriteKit
 /// ```
 ///
 /// Every curve here satisfies `f(0) == 0` and `f(1) == 1`, and each one is
-/// covered by a test asserting exactly that plus its shape. A timing function
-/// that misses its endpoints makes an action jump on its first or last frame —
-/// the failure looks like a physics glitch, not a maths bug, so it is worth
-/// keeping the invariant enforced rather than assumed.
+/// covered by a test asserting exactly that plus its shape. A curve that misses
+/// either endpoint makes the action it times jump on its first or last frame,
+/// which shows up as a node appearing to skip rather than as an obviously
+/// wrong number, so the endpoints are asserted rather than assumed.
 ///
 /// The elastic and back curves deliberately overshoot outside `0...1` in the
 /// middle of their range; that overshoot is the effect. The bounce curves stay

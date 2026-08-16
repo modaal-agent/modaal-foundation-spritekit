@@ -8,11 +8,10 @@ import UIKit
 
 /// The UIKit host for the app's SpriteKit surface.
 ///
-/// Its view *is* the `SKView`, so there is exactly one view controller in a
-/// full-surface SpriteKit app and the whole screen is drawn by SpriteKit. It is
-/// also the app's escape hatch back into UIKit: modal presentation, photo
-/// pickers, share sheets and alerts all need a presenting view controller, and
-/// this is it.
+/// Its view *is* the `SKView`, so a full-surface SpriteKit app has exactly one
+/// view controller and SpriteKit draws the whole screen. This controller is
+/// also the one to present UIKit from: modal presentation, photo pickers,
+/// share sheets and alerts each need a presenting view controller.
 ///
 /// Routers depend on `SceneNavigable`, not on this class.
 open class SceneNavigator: UIViewController, SceneNavigable {
@@ -38,9 +37,9 @@ open class SceneNavigator: UIViewController, SceneNavigable {
   open override func viewSafeAreaInsetsDidChange() {
     super.viewSafeAreaInsetsDidChange()
 
-    // SpriteKit has no notion of the notch or the home indicator, so the
-    // insets have to be pushed into the scene by hand. Without this, chrome
-    // laid out against the scene edges sits under system furniture.
+    // `SKScene` has no safe-area property of its own, so the view's insets are
+    // pushed into it here. Without this forwarding, chrome laid out against
+    // the scene's edges sits under the notch and the home indicator.
     forwardSafeAreaInsets(to: skView.scene)
   }
 
@@ -53,11 +52,12 @@ open class SceneNavigator: UIViewController, SceneNavigable {
   /// outgoing RIB. The signal comes from the outgoing scene's `BaseScene`
   /// lifecycle publisher.
   ///
-  /// Two cases complete immediately instead: there was no scene on screen
-  /// (nothing to transition out of), and the outgoing scene is not a
-  /// `BaseScene` (nothing publishes its lifecycle). The second is degraded but
-  /// safe — the parent detaches early rather than never — and is the reason
-  /// every scene in the app should subclass `BaseScene`.
+  /// Two cases complete immediately instead: there was no scene on screen, so
+  /// there is no transition; and the outgoing scene is not a `BaseScene`, so
+  /// nothing publishes its lifecycle. In the second case the parent detaches
+  /// at the start of the transition rather than at its end, which tears the
+  /// outgoing RIB down while the transition is still rendering it. Subclass
+  /// `BaseScene` for every scene to stay on the first path.
   public func presentScene(
     _ scene: SceneControllable,
     transition: SKTransition?,
@@ -137,8 +137,9 @@ open class SceneNavigator: UIViewController, SceneNavigable {
     departureCancellables[token] = scene.lifecycle
       .filter { $0 == .willMoveFromView }
       .first()
-      // The completion also fires if the outgoing scene is released without
-      // ever leaving a view. Detaching early beats never detaching at all.
+      // `receiveCompletion` covers the case where the outgoing scene is
+      // released without ever leaving a view: the publisher finishes without
+      // sending `.willMoveFromView`, and the caller's completion still runs.
       .sink(receiveCompletion: { _ in fire() }, receiveValue: { _ in fire() })
   }
 }

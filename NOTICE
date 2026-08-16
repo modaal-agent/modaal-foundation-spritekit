@@ -11,6 +11,15 @@ None. Every source file in Sources/, Tests/ and Scripts/ is original to this
 repository and carries the Modaal.dev copyright header.
 
 --------------------------------------------------------------------------------
+Art and sound assets under Examples/
+--------------------------------------------------------------------------------
+
+The art and sound assets the example app uses are original works of the
+copyright holder, licensed under the MIT License like the rest of this
+repository. They are demonstration material for the modules here and carry no
+separate terms.
+
+--------------------------------------------------------------------------------
 Third-party packages resolved at build time
 --------------------------------------------------------------------------------
 

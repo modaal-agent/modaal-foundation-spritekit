@@ -13,19 +13,20 @@ public extension SKNode {
   /// y axis, since scene coordinates run up and view coordinates run down),
   /// and view → screen.
   ///
-  /// Doing it by hand — scaling by some factor and subtracting the height —
-  /// is correct only for `.resizeFill` at anchor `(0.5, 0.5)`, and silently
-  /// wrong for every other scale mode. `convertPoint(toView:)` knows the scale
-  /// mode; the arithmetic does not.
+  /// The hand-written version — scaling by some factor and subtracting the
+  /// height — is correct only for `.resizeFill` at anchor `(0.5, 0.5)`, and
+  /// wrong for every other scale mode, with no error to say so. The
+  /// scene-to-view step goes through `convertPoint(toView:)`, which applies
+  /// the scale mode.
   ///
   /// Returns `nil` when the node is not in a presented scene, since there is
   /// no screen to be in.
   func screenRect(of rect: CGRect) -> CGRect? {
     guard let scene, let view = scene.view else { return nil }
 
-    // Two opposite corners are enough: SpriteKit's node transforms may rotate
-    // and scale, but an accessibility frame is axis-aligned regardless, so the
-    // bounding box of the converted corners is the honest answer.
+    // Two opposite corners are enough. A node transform may rotate and scale,
+    // but an accessibility frame is axis-aligned either way, so the result is
+    // the bounding box of the converted corners.
     let sceneMin = convert(CGPoint(x: rect.minX, y: rect.minY), to: scene)
     let sceneMax = convert(CGPoint(x: rect.maxX, y: rect.maxY), to: scene)
 

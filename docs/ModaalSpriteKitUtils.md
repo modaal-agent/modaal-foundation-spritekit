@@ -26,10 +26,11 @@ Three conventions decide what is defined:
   width and height by height.
 - **`UnitPoint` multiplies a size or a point to take a normalized fraction of
   it.** `size * .center` is the middle of `size`, `size * .topTrailing` its
-  corner. This is what lets a scene lay out against a reference size instead of
+  corner. A scene can therefore lay out against a reference size rather than
   against hard-coded coordinates.
-- **Nothing here mutates SpriteKit state.** These are value operations on
-  CoreGraphics types; they do not touch nodes.
+- **These are value operations on CoreGraphics types.** They take and return
+  `CGSize`, `CGPoint`, `CGVector` and `CGRect`, and touch no node, so none of
+  them can change SpriteKit state.
 
 `CGPoint` additionally has `lengthSquared()`, `length()`, `normalized()`,
 `distance(to:)` and `distanceSquared(to:)` — the squared forms answer "which is
@@ -146,8 +147,8 @@ SpriteKit type is expected.
 
 **`withTimingMode` and `withTimingFunction` return a copy.** `timingMode` is a
 mutable property on a reference type, so setting it on a shared action retimes
-every other use of that same instance. Copying keeps composition
-expression-shaped:
+every other use of that same instance. Returning a copy also lets the timing be
+applied inline, inside the `sequence` that uses it:
 
 ```swift
 node.run(.sequence([

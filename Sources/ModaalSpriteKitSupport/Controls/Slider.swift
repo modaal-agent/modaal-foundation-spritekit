@@ -8,15 +8,15 @@ import UIKit
 
 /// A draggable value control.
 ///
-/// SpriteKit has no slider for the same reason it has no button, and the parts
-/// that are easy to get wrong are the same ones — so this is `Button`'s
-/// sibling, with the same shape:
+/// SpriteKit ships no slider type. This one is built the way `Button` is, and
+/// handles the same four things:
 ///
 /// - **One finger at a time.** The touch that began the drag is tracked by
 ///   identity, so a second finger landing elsewhere cannot steal or cancel it.
-/// - **A hit area independent of the artwork.** A 4pt track is not a target;
-///   the node's own `size` is the touch strip, and `touchBounds` can widen it
-///   further. 44pt is the floor.
+/// - **A hit area independent of the artwork.** `trackHeight` is the drawn
+///   track's thickness, typically well under the 44 pt minimum target, so the
+///   touch strip is the node's own `size` instead. `touchBounds` widens it
+///   further.
 /// - **Tap-to-jump.** Touching anywhere on the strip moves the thumb there and
 ///   begins a drag, rather than requiring the player to find the thumb first.
 /// - **Cancellation.** An incoming call cancels touches; a slider that only
@@ -220,17 +220,18 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
 
     trackedTouch = touch
     state = .dragging
-    // Jump to the touch: making the player find a 26pt thumb before they can
-    // change anything is the difference between a control and an obstacle.
+    // Jump to the touch rather than waiting for the finger to reach the thumb,
+    // so a tap anywhere on the strip sets the value. The thumb is 26 pt wide
+    // and the strip is the full control width.
     commitValue(forX: location.x)
   }
 
   func pressMoved(touch: UITouch, to location: CGPoint) {
     guard state != .disabled, touch === trackedTouch else { return }
 
-    // Deliberately no `hitRect` check: dragging above or below the strip and
-    // carrying on horizontally is how every slider the player has used
-    // behaves. Only the x axis matters once the drag has begun.
+    // Deliberately no `hitRect` check: once the drag has begun only the x axis
+    // is read, so a finger that wanders above or below the strip keeps
+    // adjusting the value, as `UISlider` does.
     commitValue(forX: location.x)
   }
 
@@ -259,15 +260,15 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
   /// edit and every language.
   public var accessibilityIdentifier: String?
 
-  /// The touch strip, in screen coordinates — the whole control, not the
-  /// thumb, so the reported frame matches what a finger can actually grab.
+  /// The touch strip, in screen coordinates: the whole control rather than the
+  /// thumb, so the reported frame is the area a touch is accepted in.
   public override var accessibilityFrame: CGRect {
     get { screenRect(of: hitRect) ?? .zero }
     set { super.accessibilityFrame = newValue }
   }
 
-  /// Read out as a percentage, which is what a volume slider means to the
-  /// player — "0.35" is a number, "35%" is a volume.
+  /// Read out as a rounded percentage rather than as the raw `0...1` value, so
+  /// VoiceOver announces "35%" instead of "0.35".
   public override var accessibilityValue: String? {
     get { "\(Int((value * 100).rounded()))%" }
     set { super.accessibilityValue = newValue }
