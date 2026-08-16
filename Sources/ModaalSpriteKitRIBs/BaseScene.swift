@@ -16,16 +16,17 @@ public enum SceneLifecycleEvent: Equatable {
 
 /// The base class for every scene in the app.
 ///
-/// Subclass this rather than `SKScene`. It exists to close three holes that
-/// raw `SKScene` subclasses fall into:
+/// Subclass this rather than `SKScene`. It adds three things `SKScene` does
+/// not provide:
 ///
 /// 1. **Lifecycle that presenters can observe.** `didMove(to:)` and
 ///    `willMove(from:)` are `final` here and republished as `lifecycle`. A
-///    subclass that overrode them and forgot `super` would silently break the
-///    presenting router's transition completion — and therefore leak the
-///    outgoing RIB, because the parent detaches in that completion. Override
-///    `sceneDidMove(to:)` / `sceneWillMove(from:)` instead; there is no
-///    `super` call to forget.
+///    subclass that overrode them and omitted the `super` call would break the
+///    presenting router's transition completion, and leak the outgoing RIB
+///    with it, since the parent detaches in that completion. Override
+///    `sceneDidMove(to:)` / `sceneWillMove(from:)` instead; this class calls
+///    them from the `final` overrides, so there is no `super` call for a
+///    subclass to omit.
 /// 2. **Layout that is safe to re-run.** `didChangeSize(_:)` is `final` and
 ///    routed to `layoutScene()`, which is called on every size change, on
 ///    every safe-area change, and once after presentation. It must be
@@ -59,7 +60,7 @@ open class BaseScene: SKScene {
   /// for scenes presented in a plain `SKView` that does not forward them.
   public private(set) var safeAreaInsets: UIEdgeInsets = .zero
 
-  /// Safe-area changes, for scenes that would rather subscribe than override
+  /// Safe-area changes, for callers that subscribe instead of overriding
   /// `layoutScene()`.
   public var safeAreaInsetsPublisher: AnyPublisher<UIEdgeInsets, Never> {
     safeAreaInsetsSubject.eraseToAnyPublisher()

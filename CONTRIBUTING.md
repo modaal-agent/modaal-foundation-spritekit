@@ -44,10 +44,10 @@ Renaming one breaks every consumer's `import` lines and manifest, so it needs
 the version bump described under [Releases](#7-releases) and a CHANGELOG entry
 giving the old and new names.
 
-The prefix is not decoration. Swift module names are a single flat namespace,
-and two modules of the same name anywhere in one build graph is a hard build
-error — including when the second one is a module the consuming app wrote
-itself.
+The prefix is there to keep the names unique. Swift module names are a single
+flat namespace, and two modules of the same name anywhere in one build graph is
+a hard build error, including when the second one is a module the consuming app
+wrote itself.
 
 ## 4. Platform floor is a published contract
 
@@ -66,9 +66,10 @@ mode. CI does not fail on those warnings today — there are 97 at `0.1.0` — b
 new code is expected to add none, and the number in the README is kept current.
 When it reaches zero, CI starts gating on it.
 
-Fixing them is not cosmetic. A consumer building in the Swift 6 language mode
-sees this package's annotations, not its warnings: an unannotated type is
-non-`Sendable` to them, and every isolation crossing is their error to explain.
+These warnings reach consumers as errors. A consumer building in the Swift 6
+language mode sees this package's annotations rather than its warnings: an
+unannotated type is non-`Sendable` to them, and every isolation crossing is an
+error in their build.
 `Sendable` conformances and `@MainActor` annotations on the public surface are
 therefore API, and adding one can be a breaking change for a consumer that
 conforms to the protocol.
@@ -105,8 +106,9 @@ Three things that have cost time before:
   looks pages up by name in a subdirectory and `.process` flattens the tree; it
   would also re-encode the fixture PNGs the tests compare against.
 - **A test that needs a `@testable import` of a second module needs that module
-  declared** on the test target. Inheriting it through another target's
-  dependency happens to work and is not something to rely on.
+  declared** on the test target. The import also resolves through another
+  target's dependency, but that path breaks the moment the intermediate target
+  drops the dependency, and the error names the import rather than the manifest.
 
 ## 7. Releases
 
@@ -124,16 +126,16 @@ major-for-breaking rule takes over.
 `0.x` the way some other package managers do: `from: "0.1.0"` resolves to
 `0.1.0 ..< 1.0.0`, so a consumer who used `from:` picks up a breaking `0.2.0` on
 their next resolve without being asked. The README tells consumers to write
-`.upToNextMinor(from:)` instead — keep that instruction accurate, because it is
-the only thing standing between them and that resolve.
+`.upToNextMinor(from:)` instead; keep that instruction accurate, because
+SwiftPM applies no other guard on a `0.x` minor.
 
 **This package pins
 [modaal-foundation-core](https://github.com/modaal-agent/modaal-foundation-core),
 so core tags first, always.** While core is on a `0.x` line the pin is
-`.upToNextMinor(from:)`, which means *every* core minor — not only the breaking
-ones — needs a pin bump and a release here. That is the cost of not letting a
-breaking core `0.2.0` reach this build with no edit anywhere. It ends when core
-reaches `1.0.0` and both pins become `from:`.
+`.upToNextMinor(from:)`, so *every* core minor — not only the breaking ones —
+needs a pin bump and a release here. The alternative pin, `from:`, would let a
+breaking core `0.2.0` into this build with no edit in this repository at all.
+Both pins become `from:` when core reaches `1.0.0`.
 
 ## 8. Licensing of contributions
 

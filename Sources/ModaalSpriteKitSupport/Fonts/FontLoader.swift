@@ -15,10 +15,11 @@ public enum FontRegistrationError: Error {
 
 /// Makes fonts shipped inside a Swift package available at runtime.
 ///
-/// Fonts in an app target are listed in `Info.plist` and registered by the
-/// system. Fonts inside an SPM resource bundle are not: nothing registers
-/// them, so `UIFont(name:size:)` returns `nil` and `SKLabelNode` silently
-/// falls back to Helvetica. Registering explicitly, early, is the fix.
+/// Fonts in an app target are listed under `UIAppFonts` in `Info.plist` and
+/// registered by the system at launch. A font inside an SPM resource bundle has
+/// no such list, so it is never registered: `UIFont(name:size:)` returns `nil`
+/// and `SKLabelNode` falls back to Helvetica without logging. Call
+/// `registerFonts(in:extensions:)` at launch, before the first label is built.
 ///
 /// sourcery: CreateMock
 public protocol FontRegistering {
@@ -31,9 +32,10 @@ public protocol FontRegistering {
 
   /// Register every font in a bundle.
   ///
-  /// Throws `noFontsFound` when the bundle has none: shipping a font that the
-  /// resource rule quietly dropped is the failure mode this catches, and it is
-  /// otherwise invisible until someone notices the wrong typeface.
+  /// Throws `noFontsFound` when the bundle holds no file with a matching
+  /// extension. That is what a resource rule dropping the font files looks
+  /// like, and the only other symptom is text rendered in the fallback
+  /// typeface.
   func registerFonts(in bundle: Bundle, extensions: [String]) throws
 }
 

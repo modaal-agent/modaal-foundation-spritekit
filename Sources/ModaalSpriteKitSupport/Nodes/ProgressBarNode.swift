@@ -148,9 +148,9 @@ public final class ProgressBarNode: SKNode, UIAccessibilityIdentification {
 
   /// How much of the fill the crop mask is currently letting through.
   ///
-  /// Not the same as `progress * fillWidth` during an animated change — which
-  /// is the point of reading it: it is what the player can see, rather than
-  /// what the bar has been told.
+  /// During an animated change this lags `progress * fillWidth`, so reading it
+  /// reports how much of the fill is on screen rather than the value the bar
+  /// was last set to.
   var revealedWidth: CGFloat { mask.size.width }
 
   /// The fill's full length: the bar's width less `fillInset` at each end.

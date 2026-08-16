@@ -30,9 +30,11 @@ final class LabelsScene: DemoScene {
   /// label — three, at `numberOfLines = 2` — visibly drops one. At a width the
   /// text already fits within, a line limit changes nothing on screen.
   private static let wrapWidth: CGFloat = 220
+  /// Filler. The string's only job is to be longer than `wrapWidth`, so it is
+  /// lorem ipsum rather than a sentence a reader would try to read.
   private static let sentence =
-    "A sentence long enough that it has to be broken across several lines, "
-    + "which is the entire point of putting it on this screen."
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod "
+    + "tempor incididunt ut labore et dolore."
 
   private let heading: TextureFilledLabelNode
   private let wrapped: ThemedLabel
@@ -69,7 +71,7 @@ final class LabelsScene: DemoScene {
 
     legend = ThemedLabel(
       "Wrapped · numberOfLines = 2, which draws three · numberOfLines = 1, "
-      + "which SpriteKit does not clamp at all",
+      + "which ignores preferredMaxLayoutWidth",
       font: .systemFont(ofSize: 13), color: SKColor(white: 1, alpha: 0.7))
     legend.name = "labels.legend"
     legend.verticalAlignmentMode = .center

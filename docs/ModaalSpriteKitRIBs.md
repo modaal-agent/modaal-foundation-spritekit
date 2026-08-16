@@ -23,15 +23,15 @@ public protocol NodeRouting: Routing {
 }
 ```
 
-Both are `Routing`, not `ViewableRouting`, and that is the design: a scene RIB
-does not own a view controller and does not present itself. It exposes its
-scene, and the **parent** router hands that scene to a `SceneNavigable`. Keeping
-presentation in the parent is what lets a scene be swapped with a transition —
-the child cannot know what it is transitioning from.
+Both are `Routing` rather than `ViewableRouting`: a scene RIB owns no view
+controller and does not present itself. It exposes its scene, and the **parent**
+router hands that scene to a `SceneNavigable`. Presenting from the parent is
+what makes a transition possible, since an `SKTransition` needs both the
+outgoing and the incoming scene and only the parent holds both.
 
-**`NodeRouting` is the shape to reach for by default.** Building a screen as a
-node rather than a scene keeps it re-hostable: it can be dropped into a menu
-scene today and into a different scene tomorrow without touching its interactor.
+**Reach for `NodeRouting` by default.** A screen built as a node can be attached
+to a menu scene and to a gameplay scene without any change to its interactor; a
+screen built as a scene can only be presented.
 
 `SceneControllable` and `NodeControllable` are `AnyObject` protocols with a
 single `skScene` / `skNode` requirement, defaulted for `SKScene` and `SKNode`,
@@ -55,9 +55,9 @@ The ordering in these is load-bearing:
   and be dropped.
 - **Detach runs after the node leaves the tree**, so a teardown callback still
   has a live interactor to run on.
-- **`detachNode` does not animate.** Slide-outs and fades belong in the
-  interactor, which calls this from the animation's completion — that way the RIB
-  outlives its own exit animation.
+- **`detachNode` does not animate.** Run slide-outs and fades in the interactor
+  and call `detachNode` from the animation's completion, so the RIB is still
+  attached while its exit animation plays.
 - `attachNode(_:centeredIn:)` honours the scene's `anchorPoint`, so it lands in
   the middle whether the origin is bottom-left or centred.
 
@@ -66,10 +66,10 @@ rather than from a literal at the call site.
 
 `firstChild(ofType:)` is the typed child lookup — use it instead of indexing into
 `children`. Position-based lookup (`children.last as? SomeRouting`) reads
-whichever child happens to be last, which stays correct right up until the router
-gains a second, longer-lived child, and then silently returns the wrong RIB.
-CombineRIBs offers `lastChild(typeOf:)` and `hasNoChild(typeOf:)` for the same
-reason.
+whichever child is last, so it returns the wrong RIB as soon as the router
+attaches a second child that outlives the first, and the cast succeeds when both
+children share a type. CombineRIBs offers `lastChild(typeOf:)` and
+`hasNoChild(typeOf:)` for the same reason.
 
 ## `SceneNavigable` and `SceneNavigator`
 
@@ -97,7 +97,8 @@ scene mid-animation, and the transition renders the teardown.
 Protocol requirements cannot carry default arguments, so the common call shapes
 are declared as separate arities in an extension (`presentScene(_:)`,
 `presentScene(_:transition:)`, `presentNode(_:in:position:)`,
-`dismissNode(_:)`). One witness, several call shapes.
+`dismissNode(_:)`). A conforming type still implements only the full-arity
+requirement; the extension forwards to it.
 
 ## `BaseScene`
 
@@ -119,15 +120,18 @@ open class BaseScene: SKScene {
 }
 ```
 
-Subclass this rather than `SKScene`. It closes three holes:
+Subclass this rather than `SKScene`. It adds three things `SKScene` does not
+provide:
 
 - **Lifecycle a presenter can observe.** `didMove(to:)` and `willMove(from:)` are
   `final` and republished as `lifecycle`. A subclass that overrode them and
-  forgot `super` would break the presenting router's transition completion — and
-  leak the outgoing RIB, because the parent detaches in that completion.
-  Override `sceneDidMove(to:)` / `sceneWillMove(from:)`; there is no `super` to
-  forget. `.willMoveFromView` is sent last, after `super.willMove(from:)`,
-  because subscribers use it to detach the RIB that owns the scene.
+  omitted the `super` call would break the presenting router's transition
+  completion, and leak the outgoing RIB with it, since the parent detaches in
+  that completion. Override `sceneDidMove(to:)` / `sceneWillMove(from:)`
+  instead; `BaseScene` calls them from the `final` overrides, so there is no
+  `super` call for a subclass to omit. `.willMoveFromView` is sent last, after
+  `super.willMove(from:)`, because subscribers use it to detach the RIB that
+  owns the scene.
 - **Layout that is safe to re-run.** `didChangeSize(_:)` is `final` and routed to
   `layoutScene()`, which runs on every size change, every safe-area change, and
   once after presentation. **It must be idempotent: position nodes there, do not

@@ -24,7 +24,8 @@ final class RouterNodesSpec: QuickSpec {
       }
       it("activates the child before its node enters the tree") {
         // A node that starts running actions or receiving touches before its
-        // interactor is active drops those callbacks on the floor.
+        // interactor is active sends callbacks to an inactive interactor,
+        // which discards them.
         let parentRouter = TestParentRouter()
         let child = TestNodeRouter()
 
@@ -51,8 +52,8 @@ final class RouterNodesSpec: QuickSpec {
         expect(child.node.skNode.position) == CGPoint(x: 160, y: 240)
       }
       it("centers in a centre-origin scene") {
-        // Honouring anchorPoint is the whole point: hard-coding size/2 puts the
-        // node in the top-right quadrant of a centred scene.
+        // This case is why the helper reads `anchorPoint`: hard-coding size/2
+        // puts the node in the top-right quadrant of a centred scene.
         let parentRouter = TestParentRouter()
         let scene = SKScene(size: CGSize(width: 320, height: 480))
         scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -125,8 +126,8 @@ final class RouterNodesSpec: QuickSpec {
       }
       it("is not confused by a longer-lived sibling attached afterwards") {
         // The regression this replaces: `children.last as? TestNodeRouter`
-        // reads whichever child happens to be last, so a second permanent
-        // child silently makes the lookup return nil.
+        // reads whichever child is last, so attaching a second, longer-lived
+        // child makes the lookup return nil with no error.
         let parentRouter = TestParentRouter()
         let target = TestNodeRouter()
         parentRouter.attachNode(target, in: SKNode())

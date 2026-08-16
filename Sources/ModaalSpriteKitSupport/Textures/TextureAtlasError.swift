@@ -5,15 +5,15 @@ import Foundation
 
 /// Why an atlas could not be loaded.
 ///
-/// Every case names the file, the sprite, or the setting at fault and says what
-/// to do about it, because the audience is whoever is staring at a screen of
-/// missing artwork — often the person who just re-exported it. "Malformed
-/// atlas" is not a diagnosis.
+/// Every case names the file, the sprite, or the setting at fault, and its
+/// `description` says which of them to change. The reader is whoever is looking
+/// at a screen of missing artwork, often just after re-exporting it, so a
+/// message of "malformed atlas" would leave them to find the file themselves.
 ///
-/// These are thrown, never fatal. Resource loading is a gate the app has to get
-/// through: a game with missing sprites is a bug, a game that never leaves its
-/// splash screen is a dead app. The resources worker catches these, records the
-/// text, and carries on.
+/// These are thrown, never fatal. A `fatalError` here would end the launch, and
+/// a game whose sprites are missing can still show an error screen or fall back
+/// to placeholder art. The caller catches the error, records its text, and
+/// carries on.
 public enum TextureAtlasError: Error, Equatable, Sendable {
 
   /// No `<Name>.1.json` in the bundle. Almost always a resource that did not

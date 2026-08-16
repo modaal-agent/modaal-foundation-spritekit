@@ -32,11 +32,12 @@ public protocol LoadedAtlas: AnyObject, Sendable {
 }
 ```
 
-**`bundle` is the reason this exists.** `SKTextureAtlas(named:)` resolves against
-`Bundle.main` and has no bundle-taking overload, so an atlas compiled into a
-Swift package's resource bundle is never found: it comes back empty and every
-sprite draws as a red X. `AtlasDescriptor` takes the bundle, so artwork can live
-in `.module` beside the code that uses it.
+**`AtlasDescriptor` takes the bundle, which is what `SKTextureAtlas(named:)`
+cannot do.** That initializer resolves against `Bundle.main` and has no
+bundle-taking overload, so an atlas compiled into a Swift package's resource
+bundle is never found: the atlas comes back empty and every sprite draws as a
+red X. With the bundle in the descriptor, artwork can live in `.module` beside
+the code that uses it.
 
 The format is a TexturePacker export: `<Name>.<page>.pvr` pages next to
 `<Name>.<page>.json` name maps, numbered from 1. Pages must be **uncompressed
@@ -154,13 +155,15 @@ effects.preload(GameSound.allCases)
 effects.play(GameSound.tap)
 ```
 
-- **`playerCount` is a budget.** One `AVAudioPlayer` can only be playing once, so
-  a tap sound fired faster than it finishes needs several. Every player is
-  decoded and held in memory.
-- **A play with no free player is dropped, not stolen.** Cutting a sound off
-  mid-playback is more noticeable than a missing repeat.
-- **Effects that fail to load are skipped.** Playing them is a no-op rather than
-  a crash.
+- **`playerCount` is how many `AVAudioPlayer`s the effect gets.** One player can
+  only be playing once, so a tap sound fired again before it finishes needs a
+  second. Each player decodes the file and holds it in memory, so the count is
+  both the overlap limit and the memory cost.
+- **A play with no free player is dropped, not stolen.** The alternative —
+  restarting the player that is furthest along — cuts a sound off mid-playback,
+  which is audible where a missing repeat is not.
+- **Effects that fail to load are skipped.** `play(_:)` returns without doing
+  anything rather than trapping.
 - **`AmbientAudioSession` uses the ambient category** — mixes with other apps'
   audio and honours the ringer switch. A game that must be heard over the silent
   switch wants `.playback` instead, which is a product decision, so it is a
@@ -233,8 +236,8 @@ A continuous `0...1` control that draws its own track, fill and thumb from the
 colours it is given. The drag is tracked by touch identity, tapping anywhere on
 the strip jumps the thumb there and begins the drag, the value emits **during**
 the drag rather than on release, the node's whole `size` is the touch target
-rather than the 4pt track, and a cancelled touch releases the thumb rather than
-leaving it stuck.
+rather than the drawn track's `trackHeight`, and a cancelled touch releases the
+thumb rather than leaving it stuck.
 
 `setValue` defaults to `notify: false`, so a settings panel can seed the thumb
 from stored state without the change echoing back into the service that stored
@@ -632,10 +635,11 @@ public protocol FontRegistering {
 public struct FontLoader: FontRegistering {}
 ```
 
-Fonts in an app target are listed in `Info.plist` and registered by the system.
-Fonts inside an SPM resource bundle are not — nothing registers them, so
-`UIFont(name:size:)` returns `nil` and `SKLabelNode` silently falls back to
-Helvetica. Registering explicitly, early, is the fix.
+Fonts in an app target are listed under `UIAppFonts` in `Info.plist` and
+registered by the system at launch. A font inside an SPM resource bundle has no
+such list, so it is never registered: `UIFont(name:size:)` returns `nil` and
+`SKLabelNode` falls back to Helvetica without logging. Call
+`registerFonts(in:extensions:)` at launch, before the first label is built.
 
 `register(fontsAt:)` throws `FontRegistrationError.registrationFailed(url:underlying:)`
 on the first file Core Text rejects; a font that is already registered counts as

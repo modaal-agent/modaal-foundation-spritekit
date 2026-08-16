@@ -10,9 +10,10 @@ import struct SwiftUI.UnitPoint
 /// The shell every demo page shares: a title, a back button in the safe area,
 /// and one layout hook that runs on init and on every size change.
 ///
-/// Subclassing this is what gives a page its way home — `GalleryCatalogSpec`
-/// asserts that every catalogued page's scene is a `DemoScene`, so a page that
-/// forgets fails a test rather than trapping the player.
+/// The back button comes from this class, so a page that subclasses `SKScene`
+/// directly has no way back to Home. `GalleryCatalogSpec` asserts that every
+/// catalogued page's scene is a `DemoScene`, so that page fails a test instead
+/// of shipping.
 class DemoScene: SKScene {
 
   /// Called when the back button is tapped. Set by

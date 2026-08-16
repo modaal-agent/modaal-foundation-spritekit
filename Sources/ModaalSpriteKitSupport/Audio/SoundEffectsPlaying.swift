@@ -26,8 +26,9 @@ public protocol SoundEffectsPlaying: AnyObject {
 
   /// Play an effect, if a free player is available.
   ///
-  /// Dropping the sound when every player in the pool is busy is deliberate:
-  /// stealing a player mid-playback is more noticeable than a missing repeat.
+  /// When every player in the pool is busy the call returns without sounding.
+  /// The alternative — restarting a player that is already playing — cuts that
+  /// sound off part-way, which is audible where a missing repeat is not.
   func play(_ effect: any SoundEffect)
 
   /// Set and persist the effects volume. Values outside `0...1` are clamped.

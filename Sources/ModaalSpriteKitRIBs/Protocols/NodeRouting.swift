@@ -9,10 +9,9 @@ import CombineRIBs
 /// the RIB owns its node but not where that node hangs. The parent decides the
 /// host scene, the position, and the z-plane — see `attachNode(_:in:at:)`.
 ///
-/// This is the shape to reach for by default. Building a screen as a node
-/// rather than a scene keeps it re-hostable: it can be dropped into a menu
-/// scene today and into a different app's scene tomorrow without touching its
-/// interactor.
+/// Reach for this shape by default. A screen built as a node can be attached
+/// to a menu scene and to a gameplay scene without any change to its
+/// interactor; a screen built as a scene can only be presented.
 ///
 /// sourcery: CreateMock
 public protocol NodeRouting: Routing {

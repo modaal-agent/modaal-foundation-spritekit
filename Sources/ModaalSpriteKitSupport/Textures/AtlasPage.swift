@@ -6,14 +6,13 @@ import SpriteKit
 
 /// One loaded page of an atlas: its pixels, already on their way to the GPU.
 ///
-/// **What is deliberately not here: Metal, and Core Image.** The obvious way to
-/// read a `.pvr` is `MTKTextureLoader` → `CIImage` → `CGImage` → `SKTexture`,
-/// and it is the most expensive thing you can do with these bytes — measured at
-/// **5.16× the decoded page** in peak memory on a cold load, against **1.01×**
-/// for handing the same bytes straight to `SKTexture(data:size:)`, and 109 ms
-/// against 26 ms. The two images are byte-identical. The round-trip buys
-/// nothing and costs a duplicate of every page, so this file maps the file and
-/// slices off the header.
+/// **This file maps the `.pvr` and slices off its 52-byte header. It imports
+/// neither Metal nor Core Image.** The route through both —
+/// `MTKTextureLoader` → `CIImage` → `CGImage` → `SKTexture` — was measured
+/// against handing the same bytes to `SKTexture(data:size:)`: **5.16× the
+/// decoded page** in peak memory on a cold load against **1.01×**, and 109 ms
+/// against 26 ms. The two resulting images are byte-identical, so the extra
+/// memory and time buy no difference in what is drawn.
 struct AtlasPage {
   let texture: SKTexture
   let size: AtlasSize
@@ -83,9 +82,9 @@ enum PVRHeader {
     }
 
     return Fields(
-      // Height precedes width in a PVR v3 header. Reading them the other way
-      // round yields a page that is plausible, differently wrong on every
-      // non-square atlas, and silent.
+      // Height precedes width in a PVR v3 header: height is at offset 24 and
+      // width at 28. Swapping them transposes every non-square page, which
+      // loads and draws without an error and matches the map on a square one.
       size: AtlasSize(w: Int(u32(28)), h: Int(u32(24))),
       premultiplied: u32(4) & premultipliedFlag != 0,
       isSRGB: u32(16) == colourSpaceSRGB,
@@ -142,14 +141,14 @@ extension AtlasPage {
       texture: SKTexture(
         data: pixels,
         size: CGSize(width: header.size.w, height: header.size.h),
-        // The page stores its **top** row first, which is what the map's
-        // top-left-origin coordinates describe; SpriteKit's texture space is
-        // y-up from the bottom. `flipped: true` is what reconciles them.
+        // The page stores its **top** row first, matching the map's
+        // top-left-origin coordinates; SpriteKit's texture space is y-up from
+        // the bottom. `flipped: true` converts between the two.
         //
-        // Nothing crashes if this is wrong. Every sprite in the game renders
-        // upside down and the map still validates, which is why the tests pin
-        // it against a source image whose row order is known by construction
-        // rather than checking the loader against itself.
+        // Getting this wrong raises no error: every sprite renders upside down
+        // and the map still validates. The tests therefore compare rendered
+        // output against a source image whose row order is known by
+        // construction, rather than against the loader's own output.
         flipped: true),
       size: header.size)
   }

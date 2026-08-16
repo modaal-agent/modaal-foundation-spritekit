@@ -6,12 +6,12 @@ import SpriteKit
 
 /// Where an atlas lives and how to find it.
 ///
-/// `bundle` is the point of this whole type. `SKTextureAtlas(named:)` resolves
-/// against `Bundle.main` and has no bundle-taking overload, so an atlas
-/// compiled into a Swift package's resource bundle is simply never found — it
-/// comes back empty and every sprite draws as a red X. Passing `.module` from
-/// the package that owns the artwork puts the artwork next to the code that
-/// uses it, which is where every other resource in this project already lives.
+/// The `bundle` field is what this type adds over `SKTextureAtlas(named:)`.
+/// That initializer resolves against `Bundle.main` and has no bundle-taking
+/// overload, so an atlas compiled into a Swift package's resource bundle is
+/// never found: the atlas comes back empty and every sprite draws as a red X.
+/// Passing `.module` from the package that owns the artwork lets the artwork
+/// ship in the same target as the code that uses it.
 public struct AtlasDescriptor: Sendable {
 
   /// The atlas name, without page number or extension: `Sprites` finds
@@ -38,16 +38,18 @@ public struct AtlasDescriptor: Sendable {
 public protocol TextureAtlasLoading {
   /// Read every page of an atlas and build its lookup table.
   ///
-  /// Throws `TextureAtlasError`; never traps. This runs on the resource-loading
-  /// path, and the gate it sits behind has to open either way.
+  /// Throws `TextureAtlasError`; never traps. The caller is a resource-loading
+  /// step that has to finish and let the app continue whether the atlas loaded
+  /// or not.
   func loadAtlas(_ descriptor: AtlasDescriptor) throws -> LoadedAtlas
 }
 
 /// A loaded atlas — one *or more* pages, plus the sprite table.
 ///
 /// `Sendable` because loading is meant to happen off the main thread, behind
-/// the splash gate, and the result then handed to the scenes. The table is
-/// immutable once built, which is what makes that safe.
+/// the splash gate, and the result then handed to the scenes. The table has no
+/// mutable state after `init`, so crossing that boundary needs no
+/// synchronization.
 public protocol LoadedAtlas: AnyObject, Sendable {
 
   /// The atlas name, as asked for.
@@ -86,16 +88,17 @@ public protocol LoadedAtlas: AnyObject, Sendable {
 /// the packing hidden inside it.
 ///
 /// `SKTexture(rect:in:)` slices axis-aligned rects. SpriteKit exposes no
-/// rotated variant and no texture-coordinate hook, so a rotated sprite cannot
-/// be handed out as a texture at all without un-rotating its pixels — which
-/// would give every rotated sprite its own texture, break batching, and pay for
-/// the page twice. The alternative, handing back a descriptor for the caller to
-/// apply, works right up until one call site forgets and draws a sprite
-/// sideways with nothing to say so.
+/// rotated variant and no texture-coordinate hook, so handing back a rotated
+/// sprite as a texture would mean un-rotating its pixels into a texture of its
+/// own: one texture per rotated sprite, no batching, and a second copy of the
+/// page's memory. The other option, returning a descriptor for the caller to
+/// apply, puts the rotation at every call site and draws the sprite sideways
+/// wherever one omits it.
 ///
-/// So the rotation lives one level down, on `imageNode`, and callers see a node
-/// of the right size at the right anchor. Setting `zRotation`, `position` or
-/// `xScale` on this node composes normally — the ∓90° is not on it.
+/// The rotation therefore lives one level down, on `imageNode`, and callers get
+/// a node of the sprite's authored size at the default anchor. Setting
+/// `zRotation`, `position` or `xScale` on this node composes normally, since
+/// the packer's ∓90° is on the child.
 public final class AtlasSpriteNode: SKNode {
 
   /// The size the artist drew, margin included — what to lay out against.
@@ -155,9 +158,9 @@ public final class AtlasSpriteNode: SKNode {
 // MARK: - Looking sprites up by a generated name
 
 /// Sprite names come out of the packer as a generated
-/// `enum <Atlas>Sprite: String`, which is the point of generating it: a
-/// renamed or deleted sprite becomes a compile error instead of a lookup that
-/// quietly returns nil.
+/// `enum <Atlas>Sprite: String`. Looking a sprite up through the enum turns a
+/// rename or a deletion into a compile error, where a string literal turns it
+/// into a lookup that returns `nil` at runtime.
 extension LoadedAtlas {
 
   public func spriteNode<Name: RawRepresentable>(for name: Name) -> AtlasSpriteNode?

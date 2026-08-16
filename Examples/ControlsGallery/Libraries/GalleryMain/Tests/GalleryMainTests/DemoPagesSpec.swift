@@ -406,10 +406,10 @@ final class DemoPagesSpec: QuickSpec {
         let wrappedHeight = wrapped?.calculateAccumulatedFrame().height ?? 0
         expect(wrapped?.calculateAccumulatedFrame().width).to(beLessThanOrEqualTo(220))
         expect(truncated?.calculateAccumulatedFrame().width).to(beLessThanOrEqualTo(220))
-        // Three rendered lines against the wrapped label's four. The
-        // comparison is what keeps the demonstration meaningful: at a width
-        // the sentence already fits within the limit, both labels are the same
-        // height and the screen no longer shows the limit taking effect.
+        // Three rendered lines against the wrapped label's four. This
+        // comparison also pins the wrap width: at a width the filler already
+        // fits within the line limit, both labels are the same height and the
+        // screen stops showing the limit taking effect.
         expect(truncated?.calculateAccumulatedFrame().height)
           .to(beLessThan(wrappedHeight))
       }

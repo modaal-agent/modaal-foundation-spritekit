@@ -5,17 +5,18 @@ import CoreGraphics
 import SwiftUI
 
 // Scene layout is arithmetic on points and sizes: half of this, plus that
-// inset, times a unit fraction of the scene. Written out longhand every time,
-// that arithmetic buries the intent. These operators keep layout code reading
-// like the layout it describes.
+// inset, times a unit fraction of the scene. These operators let that be
+// written as one expression instead of a component-by-component construction
+// of a new `CGPoint` or `CGSize`.
 //
 // Conventions:
 // - `CGSize` composes with `CGSize` component-wise, and with a scalar on every
 //   component.
 // - `UnitPoint` multiplies a size or point to take a normalized fraction of it
-//   (`size * .center` is the middle of `size`), which is how scenes lay out
-//   against a reference size rather than against hard-coded coordinates.
-// - Nothing here mutates SpriteKit state; these are pure value operations.
+//   (`size * .center` is the middle of `size`), so a scene can lay out against
+//   a reference size rather than against hard-coded coordinates.
+// - These are value operations on CoreGraphics types. They touch no node, so
+//   none of them can change SpriteKit state.
 
 public extension CGSize {
   init(_ value: CGFloat) {
@@ -214,8 +215,9 @@ public extension CGPoint {
     return .init(x: x / length, y: y / length)
   }
 
-  /// Whether two points land on the same whole-pixel coordinate — the
-  /// tolerance most hit-testing and snap-to-grid checks actually want.
+  /// Whether two points land on the same whole-pixel coordinate, for hit
+  /// testing and snap-to-grid checks where sub-pixel drift from a transform
+  /// should not count as a difference.
   func isEqualRounded(to point: CGPoint) -> Bool {
     x.rounded() == point.x.rounded() && y.rounded() == point.y.rounded()
   }

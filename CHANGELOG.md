@@ -80,11 +80,11 @@ write by hand, harvested and generalized.
 
 ### Added
 
-- **`Slider`** (`ModaalSpriteKitSupport`) — `Button`'s sibling: a continuous
-  `0...1` control that draws its own track, fill and thumb. The drag is tracked
-  by touch identity, tapping anywhere on the strip jumps the thumb there, the
-  value emits *during* the drag rather than on release, the whole node `size`
-  is the touch target, and a cancelled touch does not leave the thumb stuck.
+- **`Slider`** (`ModaalSpriteKitSupport`) — a continuous `0...1` control that
+  draws its own track, fill and thumb, built the way `Button` is. The drag is
+  tracked by touch identity, tapping anywhere on the strip jumps the thumb
+  there, the value emits *during* the drag rather than on release, the whole
+  node `size` is the touch target, and a cancelled touch releases the thumb.
   `setValue(_:notify:)` defaults to quiet so a settings panel can seed the
   thumb without echoing into the service that stored the value.
 - **Accessibility on the controls.** `Button` and `Slider` now register with

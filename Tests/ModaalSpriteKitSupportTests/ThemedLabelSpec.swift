@@ -24,8 +24,9 @@ final class ThemedLabelSpec: QuickSpec {
 
     context("rendering") {
       it("draws from attributedText with the font it was given") {
-        // The whole point of the class: `fontNamed:` would have fallen back
-        // to Times New Roman for the system font; `attributedText` cannot.
+        // The case the class exists for: `fontNamed:` cannot resolve the
+        // system font's private PostScript name and falls back to Times New
+        // Roman, where `attributedText` takes the `UIFont` directly.
         let font = UIFont.systemFont(ofSize: 17)
         let sut = ThemedLabel("Score", font: font, color: .white)
 

@@ -33,7 +33,8 @@ public protocol SceneNavigable: AnyObject {
 }
 
 // Protocol requirements cannot carry default arguments, so the common call
-// shapes are spelled as distinct arities. Same call site, one witness.
+// shapes are spelled as distinct arities here. A conforming type implements
+// only the full-arity requirement; these forward to it.
 public extension SceneNavigable {
   func presentScene(_ scene: SceneControllable) {
     presentScene(scene, transition: nil, completion: nil)

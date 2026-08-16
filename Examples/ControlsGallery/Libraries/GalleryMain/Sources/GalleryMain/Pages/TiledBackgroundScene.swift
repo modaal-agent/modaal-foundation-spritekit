@@ -87,8 +87,8 @@ final class TiledBackgroundScene: DemoScene {
   private func togglePath() {
     forcedPath = forcedPath == .shader ? .spriteGrid : .shader
     // `resolvedMode` is decided when the node is built, so switching paths
-    // replaces the node rather than setting a property. That is the honest
-    // shape: a game picks a path once, at load.
+    // replaces the node rather than setting a property. A game picks its path
+    // once, at load, and never runs this swap.
     let replacement = TiledNode(
       texture: GalleryArt.texture(GalleryArt.tileWood),
       size: tiled.size,

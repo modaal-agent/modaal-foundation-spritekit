@@ -13,7 +13,8 @@ import UIKit
 /// page is avoiding.
 ///
 /// `accessibilityIdentifier` follows the gallery's `gallery.<screen>.<element>`
-/// convention, which is what makes the whole app addressable by UI automation.
+/// convention, so every button in the app has a stable handle for UI
+/// automation without each page inventing one.
 @MainActor
 func makeGalleryButton(
   title: String,

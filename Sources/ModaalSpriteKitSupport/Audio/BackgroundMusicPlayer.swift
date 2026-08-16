@@ -8,19 +8,21 @@ import Foundation
 import ModaalSpriteKitUtils
 import UIKit
 
-/// Looping background music with the interruption handling a shipped game
-/// actually needs.
+/// Looping background music that pauses and resumes across the three ways iOS
+/// takes the audio session away.
 ///
-/// Music is the one audio surface that outlives a single screen, so it is the
-/// one that meets every way iOS can take the speaker away:
+/// A track outlives the screen that started it, so it is playing when each of
+/// these arrives:
 ///
-/// - **Backgrounding.** Pause on the way out, resume on the way back.
-/// - **Interruptions.** A phone call pauses playback; when it ends, iOS says
-///   whether resuming is appropriate via `shouldResume`. Resuming anyway —
-///   after Siri, say, or over another app that took the session — is worse
-///   than staying quiet, so the flag is honoured rather than assumed.
-/// - **Route changes.** Headphones being unplugged must not blast the track
-///   out of the speaker; that route change pauses and does not auto-resume.
+/// - **Backgrounding.** Pause on `didEnterBackground`, resume on
+///   `willEnterForeground`.
+/// - **Interruptions.** A phone call pauses playback. When the interruption
+///   ends, iOS reports whether resuming is appropriate in the
+///   `shouldResume` option; this player checks the option rather than resuming
+///   unconditionally, so it stays quiet after Siri or after another app has
+///   taken the session.
+/// - **Route changes.** Unplugging headphones routes the audio to the built-in
+///   speaker, so `oldDeviceUnavailable` pauses and does not auto-resume.
 ///
 /// Each of those sets its own pause reason, and playback only resumes once
 /// every reason has cleared — otherwise unplugging headphones while
@@ -79,8 +81,9 @@ public final class BackgroundMusicPlayer: MusicPlaying {
   public func play(url: URL, loop: Bool, fadeIn: TimeInterval) {
     stop()
 
-    // A failed activation is not fatal — another app may hold an exclusive
-    // session. Music is decoration; the game keeps running without it.
+    // Activation fails when another app holds an exclusive session. The error
+    // is discarded rather than propagated: the caller has no recovery for it,
+    // and the rest of the game runs with the music silent.
     try? audioSession.activateAmbientPlayback()
 
     guard let player = try? makePlayer(url) else { return }
@@ -107,7 +110,8 @@ public final class BackgroundMusicPlayer: MusicPlaying {
     volumeSubject.updateValue { _ in clamp(volume, min: 0, max: 1) }
     userDefaults.set(volumeSubject.value, forKey: volumeKey)
 
-    // A volume change during a fade is the user's explicit intent; it wins.
+    // A volume set during a fade-in cancels the fade and takes effect at once,
+    // rather than being overwritten by the fade's next step.
     fadeTimer?.invalidate()
     fadeTimer = nil
     player?.volume = volumeSubject.value
@@ -169,8 +173,9 @@ public final class BackgroundMusicPlayer: MusicPlaying {
       case .ended:
         let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
         let options = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
-        // iOS tells us whether resuming is appropriate. Ignoring it is how a
-        // game ends up talking over the call the user just took.
+        // `.shouldResume` is absent when the interrupting audio is still
+        // active — an ongoing call, Siri, another app that took the session —
+        // so resuming without checking it plays the music over that audio.
         guard options.contains(.shouldResume) else { return }
         self.resume(from: .interruption)
       @unknown default:
@@ -185,8 +190,9 @@ public final class BackgroundMusicPlayer: MusicPlaying {
 
       switch reason {
       case .oldDeviceUnavailable:
-        // Headphones came out. Deliberately no auto-resume: the whole room
-        // hearing the game is exactly what the user did not ask for.
+        // Headphones came out, and iOS has already switched the route to the
+        // built-in speaker. This reason is never cleared automatically, so
+        // playback resumes only on an explicit `play(url:loop:fadeIn:)`.
         self.pause(for: .routeChange)
       default:
         break

@@ -25,9 +25,10 @@ public protocol SoundEffect {
 
   /// How many copies of this effect may overlap.
   ///
-  /// One player can only be playing once. A tap sound fired faster than it
-  /// finishes needs several; a jingle needs one. Every player is decoded and
-  /// held in memory, so this is a budget, not a wish.
+  /// One player can only be playing once, so a tap sound fired again before it
+  /// finishes needs a second player and a jingle needs one. Each player decodes
+  /// the file and holds it in memory, so this count is the overlap limit and
+  /// the memory cost at the same time.
   var playerCount: Int { get }
 }
 

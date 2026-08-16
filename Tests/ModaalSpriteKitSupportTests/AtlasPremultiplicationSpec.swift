@@ -60,9 +60,9 @@ final class AtlasPremultiplicationSpec: QuickSpec {
 
     /// Draw the bitmap one texel per pixel onto a cleared target.
     ///
-    /// A cleared target is the whole point: premultiplied `over` is the
-    /// identity against nothing, so the readback is the source exactly as
-    /// SpriteKit understood it — with no blend and no backdrop to argue about.
+    /// The target must be cleared: premultiplied `over` against a zero
+    /// backdrop is the identity, so the readback is the source as SpriteKit
+    /// decoded it, with no blend result mixed into the measurement.
     func readBack(_ bitmap: Bitmap) -> Bitmap? {
       let texture = SKTexture(
         data: Data(bitmap.pixels),

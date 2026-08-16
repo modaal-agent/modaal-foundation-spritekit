@@ -154,7 +154,7 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
     } // context("curve shapes")
 
     context("elastic curves") {
-      it("overshoots — that is the effect") {
+      it("rises above 1 partway through, by design") {
         var maximum: Float = 0
         for step in 0...100 {
           maximum = max(maximum, SpriteKitTimingFunctions.easeOutElastic(Float(step) / 100))
@@ -171,7 +171,7 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
     } // context("elastic curves")
 
     context("back curves") {
-      it("overshoots the end on the way out — that is the pop") {
+      it("overshoots the end before settling onto it") {
         var maximum: Float = 0
         for step in 0...100 {
           maximum = max(maximum, SpriteKitTimingFunctions.easeOutBack(Float(step) / 100))
@@ -190,7 +190,8 @@ final class SpriteKitTimingFunctionsSpec: QuickSpec {
     context("bounce curves") {
       it("reaches the end early, then rebounds off it") {
         // The first arc touches 1 at t = 1/2.75, then the curve falls back to
-        // 0.75 before climbing again — the rebound is the effect.
+        // 0.75 before climbing again. That rebound is the curve's shape, not
+        // a failure to reach the endpoint, which the `f(1) == 1` test covers.
         expect(SpriteKitTimingFunctions.easeOutBounce(1 / 2.75)).to(beCloseTo(1, within: 0.001))
         expect(SpriteKitTimingFunctions.easeOutBounce(1.5 / 2.75)).to(beCloseTo(0.75, within: 0.001))
       }

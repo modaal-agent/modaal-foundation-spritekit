@@ -62,7 +62,7 @@ final class TextInputScene: DemoScene {
       title: "Done", name: "textinput.done", identifier: "gallery.textinput.done")
 
     caption = ThemedLabel(
-      "A UITextField over the scene: three slices behind it, no sprite caret.",
+      "A UITextField over the scene, on a three-slice background.",
       font: .systemFont(ofSize: 14), color: SKColor(white: 1, alpha: 0.7))
     caption.name = "textinput.caption"
     caption.verticalAlignmentMode = .center
