@@ -35,6 +35,17 @@ let package = Package(
         .product(name: "ModaalSpriteKitSupport", package: "modaal-foundation-spritekit"),
         .product(name: "ModaalSpriteKitUtils", package: "modaal-foundation-spritekit"),
       ],
+      resources: [
+        // `.copy`, not `.process`: the art is looked up by name in the `Art`
+        // subdirectory, and `.process` flattens the tree. It would also
+        // re-encode the PNGs, and the screenshot references were recorded from
+        // these exact files.
+        //
+        // The art sits inside the target rather than beside the app because
+        // SwiftPM resources must live under the target's own directory, and the
+        // screenshot tests load it with no app running.
+        .copy("Art")
+      ],
       swiftSettings: strictConcurrency
     ),
     .testTarget(

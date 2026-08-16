@@ -3,15 +3,24 @@
 
 /// The ordered list of demo pages Home shows.
 ///
-/// Deliberately empty at the start: each control added to
-/// `ModaalSpriteKitSupport` lands its page here in the same change that adds
-/// the control, together with the page's tests and its committed screenshot
-/// reference. The catalog therefore always matches the set of shipped
-/// controls — there is no "gallery catch-up" work item.
+/// Each control added to `ModaalSpriteKitSupport` lands its page here in the
+/// same change that adds the control, together with the page's tests and its
+/// committed screenshot reference. The catalog therefore always matches the set
+/// of shipped controls — there is no "gallery catch-up" work item.
 ///
-/// Main-actor isolated: a page's scene factory is main-actor work, which
-/// makes the page values themselves non-`Sendable`.
+/// Main-actor isolated: a page's scene factory is main-actor work, which makes
+/// the page values themselves non-`Sendable`.
 @MainActor
 public enum GalleryCatalog {
-  public static let pages: [GalleryPage] = []
+  public static let pages: [GalleryPage] = [
+    GalleryPage(id: "tiled", title: "Tiled backgrounds") { size in
+      TiledBackgroundScene(size: size)
+    },
+    GalleryPage(id: "panels", title: "Panels") { size in
+      PanelsScene(size: size)
+    },
+    GalleryPage(id: "progress", title: "Progress") { size in
+      ProgressScene(size: size)
+    },
+  ]
 }

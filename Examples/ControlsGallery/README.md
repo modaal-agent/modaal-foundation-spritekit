@@ -5,9 +5,18 @@ An iOS app showcasing the controls and nodes shipped by
 It depends on the framework by relative path, so it always demonstrates the
 code next to it — there is no version pin to maintain.
 
-The Home screen lists one button per demo page. The catalog starts empty on
-purpose: each control added to the framework lands its page here in the same
-change, together with the page's tests and screenshot reference.
+The Home screen lists one button per demo page. Each control added to the
+framework lands its page here in the same change, together with the page's
+tests and screenshot reference — `GalleryCatalogSpec` fails a page that arrives
+without one.
+
+## Screens
+
+| Screen | Demonstrates |
+| --- | --- |
+| Tiled backgrounds | `TiledNode` covering the screen from one 256 pt square, with a control that swaps the shader path for the sprite grid and one that shrinks the tile to a 2×2 seam inspection |
+| Panels | `NineSliceNode` resized live by two `Slider`s, over a soft shadow whose 129 pt texture stretches from a one-pixel centre |
+| Progress | `ProgressBarNode` stepped and animated, reading out as a percentage to VoiceOver |
 
 ## Run
 
@@ -28,6 +37,12 @@ device.
 - `Libraries/GalleryMain/` — everything the gallery does: the page catalog,
   the hosting view controller, `HomeScene`, every demo scene, and the test
   suite. Local Swift package, so all of it is testable.
+- `Libraries/GalleryMain/Sources/GalleryMain/Art/` — the demo artwork, reached
+  only through `GalleryArt`. It sits inside the package target rather than
+  beside the app because SwiftPM resources must live under their target's own
+  directory, and the screenshot tests load it with no app running. Moving the
+  set into a packed atlas read by `TextureAtlasLoader` is a change to
+  `GalleryArt` alone.
 
 ## Tests
 

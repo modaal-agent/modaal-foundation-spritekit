@@ -22,5 +22,25 @@ final class GalleryCatalogSpec: QuickSpec {
         expect(page.makeScene(size).size).to(equal(size), description: page.id)
       }
     }
+
+    it("builds every page on the shared shell, so every page has a way back") {
+      // `GalleryRootViewController` hands the back closure to a `DemoScene`.
+      // A page that subclasses `SKScene` directly compiles, presents, and
+      // strands the player — this is what stops that reaching a build.
+      for page in GalleryCatalog.pages {
+        expect(page.makeScene(CGSize(width: 400, height: 300)))
+          .to(beAKindOf(DemoScene.self), description: page.id)
+      }
+    }
+
+    it("names a screenshot reference for every page") {
+      // The pairing the wave rule depends on: a page lands with its reference
+      // in the same change, so a page with no committed PNG is a missing test,
+      // not a passing suite.
+      for page in GalleryCatalog.pages {
+        expect(referenceScreenshotExists(named: "page-\(page.id)")).to(
+          beTrue(), description: page.id)
+      }
+    }
   }
 }

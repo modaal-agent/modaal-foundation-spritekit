@@ -1,5 +1,37 @@
 # Changelog
 
+## [Unreleased]
+
+Additive, source-compatible. Three display nodes in a new `Nodes/` group,
+each demonstrated by a screen in `Examples/ControlsGallery`.
+
+### Added
+
+- **`TiledNode`** (`ModaalSpriteKitSupport`) — a seamless texture repeated to
+  fill an arbitrary frame, which is what removes per-orientation background
+  art: one square unit covers every aspect ratio. Two mechanisms behind one
+  contract — a fragment shader that wraps the sampling coordinate (one node,
+  one draw, resize is a uniform write) and a clipped sprite grid — with
+  `.automatic` giving a standalone texture the shader and an atlas frame the
+  grid, because a frame's texture coordinates span its sub-rect of the page and
+  wrapping them samples the neighbouring artwork. The tile phase is anchored at
+  the node's origin, so a background that re-lays on rotation grows at its
+  edges instead of sliding.
+- **`NineSliceNode`** (`ModaalSpriteKitSupport`) —
+  `UIImage.resizableImage(withCapInsets:)` for SpriteKit: corners fixed, edges
+  stretched along one axis, centre along both, from cap insets in points of the
+  texture's natural size. A centre as small as one source pixel is what lets a
+  large soft shadow ship as a small file. Zero insets drop their slices, so the
+  same type is the three-slice strip and, at `.zero`, a plain stretched sprite.
+  `size` is clamped at the inset sums and re-lays the existing slices rather
+  than rebuilding them.
+- **`ProgressBarNode`** (`ModaalSpriteKitSupport`) — a determinate bar built
+  from two `NineSliceNode`s, the fill revealed by a crop mask so its caps stay
+  round at every value rather than squashing as the bar empties. Clamped
+  `0...1`, optionally animated, and an accessibility element that reads as a
+  percentage: a progress readout is interface, and there is no other way for a
+  player using VoiceOver to learn how far along a load is.
+
 ## [0.1.1] — 2026-08-12
 
 Additive, source-compatible. Everything here came out of the first external

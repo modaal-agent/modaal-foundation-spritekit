@@ -106,6 +106,19 @@ func verifyScreenshot(
     return nil
   }
 
+/// Whether `<name>.png` is committed under `ReferenceScreenshots/`.
+///
+/// Separate from `verifyScreenshot` so the catalog can assert that a page
+/// brought its reference with it, without rendering anything.
+func referenceScreenshotExists(named name: String, sourceFilePath: String = #filePath)
+  -> Bool {
+    let url = URL(fileURLWithPath: sourceFilePath)
+      .deletingLastPathComponent()
+      .appendingPathComponent("ReferenceScreenshots")
+      .appendingPathComponent("\(name).png")
+    return FileManager.default.fileExists(atPath: url.path)
+  }
+
 // MARK: - Rendering
 
 func render(scene: SKScene, size: CGSize) -> CGImage? {
@@ -176,6 +189,21 @@ func render(scene: SKScene, size: CGSize) -> CGImage? {
     intent: .defaultIntent)
 }
 
+/// Mean absolute per-channel difference between two renders, `0...255`.
+///
+/// `nil` when the sizes disagree — a size mismatch is a different failure from
+/// a pixel mismatch, and reporting it as a large difference would hide which
+/// one happened.
+func meanChannelDifference(_ a: CGImage, _ b: CGImage) -> Double? {
+  guard a.width == b.width, a.height == b.height,
+        let left = rgbaBytes(of: a), let right = rgbaBytes(of: b) else { return nil }
+  var total = 0.0
+  for index in 0..<left.count {
+    total += abs(Double(left[index]) - Double(right[index]))
+  }
+  return total / Double(left.count)
+}
+
 // MARK: - PNG IO and decoding
 
 private func write(image: CGImage, to url: URL) throws {
@@ -199,7 +227,7 @@ private func readImage(from url: URL) -> CGImage? {
 
 /// Both the rendered image and the decoded reference pass through this one
 /// context configuration, so the comparison always sees the same byte layout.
-private func rgbaBytes(of image: CGImage) -> [UInt8]? {
+func rgbaBytes(of image: CGImage) -> [UInt8]? {
   let width = image.width
   let height = image.height
   var bytes = [UInt8](repeating: 0, count: width * height * 4)

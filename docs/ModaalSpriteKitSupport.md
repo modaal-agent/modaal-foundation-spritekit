@@ -246,6 +246,152 @@ VoiceOver treats it as `.adjustable`: one swipe moves 10% of the range, the
 value reads as a percentage, and the reported frame is the whole touch strip.
 As with `Button`, set `accessibilityLabel` and `accessibilityIdentifier`.
 
+## `TiledNode`
+
+```swift
+public final class TiledNode: SKNode {
+  public enum TilingMode { case automatic, shader, spriteGrid }
+
+  public var size: CGSize
+  public var tileSize: CGSize
+  public private(set) var resolvedMode: TilingMode
+
+  public init(
+    texture: SKTexture,
+    size: CGSize,
+    tileSize: CGSize? = nil,
+    tilingMode: TilingMode = .automatic)
+}
+```
+
+A seamless texture repeated to fill an arbitrary frame. This is the answer to
+background art that has to cover several screen sizes and both orientations:
+one square art unit tiles to any aspect ratio, so there is no per-orientation
+artwork to draw, ship, or choose between at runtime.
+
+The content is centred on the node's origin and the **tile phase is anchored at
+that origin**, so growing the node adds tiles at its edges instead of shifting
+every tile already drawn — a background that re-lays on rotation does not
+appear to slide.
+
+Two mechanisms, one contract, picked per texture by `.automatic`:
+
+- **`.shader`** — one sprite and a fragment shader that wraps the sampling
+  coordinate. One node, one draw, and a resize is a uniform write rather than a
+  relayout, which is what makes it the right default for full-screen and
+  scrolling backgrounds.
+- **`.spriteGrid`** — a crop node over `ceil(w/tileW) × ceil(h/tileH)` sprites
+  sharing the one texture, with the partial edge tiles clipped. A resize reuses
+  the sprites and adds or removes only the difference.
+
+`.automatic` gives a standalone texture the shader and an **atlas frame** the
+grid. Under the shader a frame's texture coordinates span its sub-rect of the
+page, so wrapping them samples whatever was packed alongside; remapping through
+`textureRect()` is possible, but linear filtering still bleeds the neighbour at
+the sub-rect edge unless the packer guarantees per-frame padding. Pass
+`.shader` explicitly to override, and read `resolvedMode` for the outcome.
+
+### Tiling, seams and filtering
+
+- **The art must be seamless.** Repetition wraps the sampling coordinate, and
+  linear filtering interpolates across the wrap point. Opposite edges that
+  match render invisibly; edges that do not draw a hard line at every tile
+  boundary. Rendering a 2×2 grid and looking at the two interior seams is the
+  check — the gallery's tiled screen has a mode that does exactly this.
+- **Leave `usesMipmaps` off** (the `SKTexture` default). The coordinate
+  discontinuity at a tile boundary breaks derivative-based mip selection, which
+  draws a one-texel grid over the whole fill.
+- **`.nearest` filtering behaves identically on both paths**, so pixel art
+  tiles the same way whichever mode resolves.
+
+Not an accessibility element: a background is decoration.
+
+Gallery: `Examples/ControlsGallery`, Tiled backgrounds screen.
+
+## `NineSliceNode`
+
+```swift
+public final class NineSliceNode: SKNode {
+  public var size: CGSize
+  public private(set) var minimumSize: CGSize
+
+  public init(
+    texture: SKTexture,
+    capInsets: UIEdgeInsets,
+    size: CGSize,
+    filteringMode: SKTextureFilteringMode? = nil)
+}
+```
+
+`UIImage.resizableImage(withCapInsets:)` for SpriteKit. The texture is cut into
+up to nine slices: the corners keep their natural size, the edges stretch along
+one axis, the centre stretches along both. One panel texture therefore serves
+every panel size in a game.
+
+The centre may be as small as a single source pixel, which is how to ship a
+large soft shadow or a flat-centred panel: the file carries the corner and edge
+detail only, and the area between them is one texel stretched.
+
+Insets are in **points of the texture's natural size**, and `top` names the
+visual top. Zero on an axis drops the corresponding slices, so
+`.init(top: 0, left: 12, bottom: 0, right: 12)` is a three-slice horizontal
+stretch and `.zero` degenerates to a plain stretched sprite — 9, 6, 3 and 1
+children respectively. `size` is clamped at `minimumSize`, the inset sums, so
+the corners never overlap; setting it re-lays the existing slices rather than
+rebuilding them, so a layout pass that runs twice leaves the same node tree.
+
+An atlas frame works as the source. **`SKTexture(rect:in:)` does not nest** —
+handed a frame, it resolves the rect against the whole page — so this node maps
+its slice rects through the frame's `textureRect()` first. Composing them by
+hand at a call site instead is the mistake that slices the packer's filler.
+
+**`SKSpriteNode.centerRect` is the lighter alternative** when its constraints
+fit: one node and one draw, but it stretches by *scale* rather than by size,
+offers a single filtering mode for the whole texture, and gives no per-slice
+access. This node earns its extra draws through deterministic layout in points,
+composition from an atlas frame, and a node tree a test can inspect.
+
+Not an accessibility element.
+
+Gallery: `Examples/ControlsGallery`, Panels screen.
+
+## `ProgressBarNode`
+
+```swift
+public final class ProgressBarNode: SKNode, UIAccessibilityIdentification {
+  public private(set) var progress: CGFloat
+  public var animationDuration: TimeInterval
+  public var accessibilityIdentifier: String?
+
+  public init(
+    trackTexture: SKTexture, trackCapInsets: UIEdgeInsets,
+    fillTexture: SKTexture, fillCapInsets: UIEdgeInsets,
+    size: CGSize, fillInset: CGFloat = 0)
+
+  public func setProgress(_ value: CGFloat, animated: Bool = false)
+}
+```
+
+A determinate horizontal bar. The track and the fill are each a
+`NineSliceNode`, so both are authored once at any convenient size and stretch to
+whatever the layout asks for — the rounded caps stay round at every width. The
+fill is drawn at full length and revealed by a crop mask, which is what keeps
+those caps intact: scaling the fill sprite to the progress instead squashes its
+left cap as the bar empties. `fillInset` insets the fill inside the track on
+both axes.
+
+`progress` is clamped to `0...1` and reports the new value immediately whether
+or not the change was animated — the animation is how the bar catches up, not
+what the bar currently means.
+
+An accessibility element, unlike the decorative nodes beside it: a progress
+readout is interface, and a player using VoiceOver has no other way to learn how
+far along a load is. It carries no trait — nothing here responds to touch — and
+reads its value as a percentage. Set `accessibilityLabel` and
+`accessibilityIdentifier` as with the other controls.
+
+Gallery: `Examples/ControlsGallery`, Progress screen.
+
 ## `SceneMetrics`
 
 ```swift

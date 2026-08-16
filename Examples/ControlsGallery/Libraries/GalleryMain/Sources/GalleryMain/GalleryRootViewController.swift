@@ -54,6 +54,10 @@ public final class GalleryRootViewController: UIViewController {
   func show(_ page: GalleryPage) {
     let scene = page.makeScene(skView.bounds.size)
     scene.scaleMode = .resizeFill
+    // Every catalogued page is a `DemoScene` — `GalleryCatalogSpec` asserts
+    // it — so this is where a page gets its way back rather than each page
+    // having to be handed one.
+    (scene as? DemoScene)?.onBack = { [weak self] in self?.showHome() }
     skView.presentScene(scene)
   }
 }
