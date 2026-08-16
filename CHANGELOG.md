@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.3] — 2026-08-16
 
 Additive and source-compatible: every 0.1.2 call site compiles unchanged.
 `Slider` learned to draw itself from artwork, and the example app grew a screen,
