@@ -25,8 +25,8 @@ final class GalleryCatalogSpec: QuickSpec {
 
     it("builds every page on the shared shell, so every page has a way back") {
       // `GalleryRootViewController` hands the back closure to a `DemoScene`.
-      // A page that subclasses `SKScene` directly compiles, presents, and
-      // strands the player — this is what stops that reaching a build.
+      // A page that subclasses `SKScene` directly compiles and presents, but
+      // has no back button; this test fails it before it reaches a build.
       for page in GalleryCatalog.pages {
         expect(page.makeScene(CGSize(width: 400, height: 300)))
           .to(beAKindOf(DemoScene.self), description: page.id)

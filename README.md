@@ -69,15 +69,20 @@ curves as `SKActionTimingFunction` values, applied through
 from **any** bundle, which `SKTextureAtlas(named:)` cannot do; it vends rotated
 and trimmed sprites as nodes of their authored size, and its errors name the
 file and the fix. Plus a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
-with persisted volumes and injectable collaborators), the `Button` and `Slider`
-controls — touch-tracked by identity and registered with VoiceOver and UI
-automation out of the box — `TiledNode`, `NineSliceNode` and `ProgressBarNode`
-for the display side (a seamless fill that removes per-orientation background
-art, cap-inset stretching that makes one panel texture serve every panel size,
-and a determinate bar whose caps stay round at every value), `SceneMetrics` for
-laying out against unit points and the safe area, runtime font registration for
-fonts shipped in a package, and `ThemedLabel`, the `SKLabelNode` subclass that
-renders the `UIFont` it was given instead of falling back to Times New Roman.
+with persisted volumes and injectable collaborators), and the control slate:
+`Button`, `Slider` and `CheckboxNode` — touch-tracked by identity and registered
+with VoiceOver and UI automation out of the box — `ModalOverlayNode` for the
+input barrier, dimmer and slide around a caller-composed panel, and
+`TextInputNode`, which holds a real `UITextField` over the scene rather than
+rebuilding a caret and a selection loupe out of sprites. On the display side
+`TiledNode`, `NineSliceNode`, `ProgressBarNode` and `TextureFilledLabelNode`: a
+seamless fill that removes per-orientation background art, cap-inset stretching
+that makes one panel texture serve every panel size, a determinate bar whose
+caps stay round at every value, and text cut out of a texture. Plus
+`SceneMetrics` for laying out against unit points and the safe area, runtime
+font registration for fonts shipped in a package, and `ThemedLabel`, the
+`SKLabelNode` subclass that renders the `UIFont` it was given instead of falling
+back to Times New Roman.
 
 **`ModaalSpriteKitRIBs`** — `BaseScene` with a lifecycle publisher and
 safe-area-aware layout; `SceneNavigator`, the `UIViewController` that owns the
@@ -107,13 +112,17 @@ Language mode does not propagate through `import` — a Swift 6 consumer can use
 this package regardless — but annotations do, which is why the checking is on
 from the first commit rather than added later.
 
-The checking currently reports **94 warnings**, spread across all three modules
+The checking currently reports **114 warnings**, spread across all three modules
 and their test targets: SpriteKit's main-actor isolation reached from
 synchronous nonisolated code, non-`Sendable` captures, and static properties of
-non-`Sendable` type. It was 88 at `0.1.1`; the six added since are all in the
-new display nodes' *specs*, where a `QuickSpec` closure builds a node — the same
-pattern `ButtonSpec` and `SliderSpec` already carry. `Sources/` contributed
-none. The atlas types (`AtlasFrame`, `AtlasNameMap`, `LoadedAtlas`,
+non-`Sendable` type. It was 88 at `0.1.1`. Every warning added since is in a
+*spec*, where a `QuickSpec` closure builds a node or a view — the same pattern
+`ButtonSpec` and `SliderSpec` carry. `TextInputNodeSpec` accounts for most of
+them, because its harness stands up a `UIWindow`, an `SKView` and a presented
+scene. `Sources/` has added none. Fixing the specs belongs to a Swift 6 pass
+over the whole test suite.
+
+The atlas types (`AtlasFrame`, `AtlasNameMap`, `LoadedAtlas`,
 `TextureAtlasLoader`) are already `Sendable`, because loading is meant to happen
 off the main thread. CI does not fail on these warnings; when the count reaches
 zero it will.
@@ -131,7 +140,7 @@ Scripts/test.sh
 TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
 ```
 
-276 tests across three suites, plus 31 in the example app's own package
+364 tests across three suites, plus 54 in the example app's own package
 ([`Examples/ControlsGallery/Scripts/test.sh`](Examples/ControlsGallery/Scripts/test.sh),
 which CI runs as a second job). The texture-atlas fixture they read is generated
 by [`Scripts/make-atlas-fixture.py`](Scripts/make-atlas-fixture.py), not

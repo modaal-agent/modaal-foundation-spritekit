@@ -17,6 +17,14 @@ without one.
 | Tiled backgrounds | `TiledNode` covering the screen from one 256 pt square, with a control that swaps the shader path for the sprite grid and one that shrinks the tile to a 2×2 seam inspection |
 | Panels | `NineSliceNode` resized live by two `Slider`s, over a soft shadow whose 129 pt texture stretches from a one-pixel centre |
 | Progress | `ProgressBarNode` stepped and animated, reading out as a percentage to VoiceOver |
+| Checkbox | `CheckboxNode` with `statePublisher` driving a label, an 88 pt target around 56 pt of artwork, and what a two-state control does when asked for `mixed` |
+| Modal | `ModalOverlayNode` with the alert recipe on top of it — a `NineSliceNode` panel, a `ThemedLabel` title and three `Button`s, composed by the page rather than shipped |
+| Text input | `TextInputNode` over a three-slice field background, plus the keyboard avoidance the node leaves to the caller |
+| Labels | `TextureFilledLabelNode` cut from the wood tile, and the wrapped, line-limited and unclamped `ThemedLabel` cases side by side |
+
+The Text input screen's field is a `UITextField` held over the scene, so it
+appears in the running app but not in that screen's screenshot reference: the
+references are rendered offscreen, with no view hierarchy to add the field to.
 
 ## Run
 
@@ -65,6 +73,6 @@ change is intended, re-record:
 TEST_RUNNER_RECORD_SCREENSHOTS=1 Scripts/test.sh
 ```
 
-Recording rewrites the reference PNGs in the working tree and fails the run
-— a CI job left in record mode cannot go green. Commit the updated PNGs with
+Recording rewrites the reference PNGs in the working tree and fails the run by
+design, so a CI job left in record mode stays red. Commit the updated PNGs with
 the change that caused them.

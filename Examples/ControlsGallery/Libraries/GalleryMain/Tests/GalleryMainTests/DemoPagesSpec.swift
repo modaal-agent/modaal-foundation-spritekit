@@ -82,8 +82,8 @@ final class DemoPagesSpec: QuickSpec {
       }
 
       it("renders the same picture on either path") {
-        // The claim the page makes out loud, checked rather than asserted in a
-        // caption: swapping the mechanism must not change a pixel.
+        // The page's caption claims both paths render identically. This checks
+        // it: swapping the mechanism must not change a pixel.
         let sut = makeSUT()
         guard let shaded = render(scene: sut, size: size) else {
           fail("offscreen render failed")
@@ -176,9 +176,9 @@ final class DemoPagesSpec: QuickSpec {
 
       it("reports full at once, before the fill has travelled") {
         // The readout is written straight after `setProgress(_:animated: true)`
-        // returns, so it reads 100% while the fill is still moving. That the
-        // mask lags is the node's own business and is pinned in its spec; what
-        // this page has to get right is reading the value back at all.
+        // returns, so it reads 100% while the fill is still moving. The
+        // lagging mask is pinned in `ProgressBarNodeSpec`; this test covers
+        // the page reading the value back.
         let sut = makeSUT()
 
         button("progress.animate", in: sut)?.action?()
@@ -198,5 +198,231 @@ final class DemoPagesSpec: QuickSpec {
         expect(bar(in: sut)?.progress).to(beCloseTo(0.35))
       }
     } // context("the progress page")
+
+    context("the checkbox page") {
+      func makeSUT() -> CheckboxScene { CheckboxScene(size: size) }
+
+      func box(in scene: SKScene) -> CheckboxNode? {
+        scene.childNode(withName: "checkbox.box") as? CheckboxNode
+      }
+
+      func readout(in scene: SKScene) -> String? {
+        (scene.childNode(withName: "checkbox.readout") as? ThemedLabel)?.displayText
+      }
+
+      it("drives the readout from the publisher, not from each call site") {
+        let sut = makeSUT()
+        expect(readout(in: sut)) == "Sound effects: off"
+
+        box(in: sut)?.setState(.checked, notify: true)
+
+        expect(readout(in: sut)) == "Sound effects: on"
+      }
+
+      it("reaches the same readout from the mixed button") {
+        // The button, a tap and a VoiceOver activation all arrive as a state
+        // change; this is the one that would break first if any of them
+        // updated the label directly instead.
+        let sut = makeSUT()
+
+        button("checkbox.mixed", in: sut)?.action?()
+
+        expect(box(in: sut)?.state) == .mixed
+        expect(readout(in: sut)) == "Sound effects: mixed"
+      }
+
+      it("keeps the off artwork for a state the two-state set has no picture for") {
+        // `GalleryArt` caches, so this is the same texture object the page
+        // handed the control: the value reads "mixed" while the picture stays
+        // the off one, which is what the caption says.
+        let sut = makeSUT()
+
+        button("checkbox.mixed", in: sut)?.action?()
+
+        expect(box(in: sut)?.texture) === GalleryArt.texture(GalleryArt.checkboxOff)
+        expect(box(in: sut)?.accessibilityValue) == "mixed"
+      }
+
+      it("toggles enabled, and says so on the button") {
+        let sut = makeSUT()
+
+        button("checkbox.enable", in: sut)?.action?()
+
+        expect(box(in: sut)?.isEnabled) == false
+        expect(box(in: sut)?.isAccessibilityElement) == false
+        expect(button("checkbox.enable", in: sut)?.accessibilityLabel) == "Enable"
+      }
+
+      it("gives the 56 pt box an 88 pt target") {
+        let sut = makeSUT()
+        expect(box(in: sut)?.size) == CGSize(width: 56, height: 56)
+        expect(box(in: sut)?.touchBounds?.width) == 88
+      }
+    } // context("the checkbox page")
+
+    context("the modal page") {
+      func makeSUT() -> ModalScene { ModalScene(size: size) }
+
+      /// The alert's parts are nested inside the overlay's panel, so these
+      /// search the whole tree rather than the scene's own children.
+      func nested(_ name: String, in scene: SKScene) -> SKNode? {
+        scene.childNode(withName: "//\(name)")
+      }
+
+      it("opens with the alert up, so the reference pins the overlay") {
+        let sut = makeSUT()
+        let overlay = sut.childNode(withName: "modal.overlay")
+
+        expect(overlay).toNot(beNil())
+        expect(nested("modal.panel", in: sut)?.position) == CGPoint.zero
+      }
+
+      it("covers the whole scene, chrome included") {
+        // A modal that stopped at the safe area would leave the back button
+        // live behind it.
+        let sut = makeSUT()
+        let overlay = sut.childNode(withName: "modal.overlay") as? ModalOverlayNode
+
+        expect(overlay?.coverSize) == size
+        expect(overlay?.position) == CGPoint(x: sut.frame.midX, y: sut.frame.midY)
+      }
+
+      it("re-covers on rotation") {
+        let sut = makeSUT()
+
+        sut.size = CGSize(width: 500, height: 750)
+
+        let overlay = sut.childNode(withName: "modal.overlay") as? ModalOverlayNode
+        expect(overlay?.coverSize) == CGSize(width: 500, height: 750)
+      }
+
+      it("records the answer and closes on each of the three buttons") {
+        for (name, answer) in [
+          ("modal.confirm", "Confirmed"), ("modal.cancel", "Cancelled"),
+          ("modal.close", "Closed"),
+        ] {
+          let sut = makeSUT()
+          (nested(name, in: sut) as? Button)?.action?()
+
+          let readout = sut.childNode(withName: "modal.readout") as? ThemedLabel
+          expect(readout?.displayText).to(equal("You chose: \(answer)"), description: name)
+        }
+      }
+
+      it("composes the alert rather than shipping one") {
+        // The panel is a `NineSliceNode`, a title, a message and three
+        // `Button`s put together by the page — the arrangement the docs point
+        // at when they say the alert is a recipe.
+        let sut = makeSUT()
+
+        expect(nested("modal.background", in: sut)).to(beAKindOf(NineSliceNode.self))
+        expect(nested("modal.title", in: sut)).to(beAKindOf(ThemedLabel.self))
+        expect(nested("modal.confirm", in: sut)).to(beAKindOf(Button.self))
+        expect(nested("modal.close", in: sut)).to(beAKindOf(Button.self))
+      }
+    } // context("the modal page")
+
+    context("the text input page") {
+      func makeSUT() -> TextInputScene { TextInputScene(size: size) }
+
+      func field(in scene: SKScene) -> TextInputNode? {
+        scene.childNode(withName: "textinput.field") as? TextInputNode
+      }
+
+      it("lays out with no view, which is what a screenshot run has") {
+        // The field is a UIKit view held over the scene, and the offscreen
+        // renderer has no view hierarchy to add it to. `syncOverlayFrame()`
+        // still runs from every layout pass, so a page that broke without a
+        // view would fail here rather than in the renderer.
+        let sut = makeSUT()
+        sut.size = CGSize(width: 500, height: 750)
+
+        expect(field(in: sut)).toNot(beNil())
+        expect(field(in: sut)?.text) == ""
+      }
+
+      it("backs the field with three slices, not nine") {
+        // Zero top and bottom insets drop those rows, which is the degenerate
+        // case the node supports and this page is here to show.
+        let sut = makeSUT()
+        let background = sut.childNode(withName: "textinput.background") as? NineSliceNode
+
+        expect(background?.children.count) == 3
+        expect(background?.minimumSize.height) == 0
+      }
+
+      it("keeps the field and its background on the same centre") {
+        let sut = makeSUT()
+
+        sut.size = CGSize(width: 500, height: 750)
+
+        let background = sut.childNode(withName: "textinput.background")
+        expect(field(in: sut)?.position) == background?.position
+      }
+
+      it("shows what was typed") {
+        let sut = makeSUT()
+        let readout = sut.childNode(withName: "textinput.readout") as? ThemedLabel
+        expect(readout?.displayText).to(beginWith("textPublisher"))
+      }
+    } // context("the text input page")
+
+    context("the labels page") {
+      func makeSUT() -> LabelsScene { LabelsScene(size: size) }
+
+      func label(_ name: String, in scene: SKScene) -> ThemedLabel? {
+        scene.childNode(withName: name) as? ThemedLabel
+      }
+
+      it("cuts the heading out of the wood tile") {
+        let sut = makeSUT()
+        let heading = sut.childNode(withName: "labels.heading") as? TextureFilledLabelNode
+
+        expect(heading?.text) == "LEVEL ONE"
+        expect(heading?.isAccessibilityElement) == true
+        expect(heading?.accessibilityLabel) == "LEVEL ONE"
+      }
+
+      it("re-cuts the fill when the heading changes") {
+        let sut = makeSUT()
+        let heading = sut.childNode(withName: "labels.heading") as? TextureFilledLabelNode
+        let before = heading?.calculateAccumulatedFrame().width
+
+        button("labels.retext", in: sut)?.action?()
+
+        expect(heading?.text) == "LEVEL TWO"
+        expect(heading?.calculateAccumulatedFrame().width).toNot(equal(before))
+      }
+
+      it("wraps within the width, and truncates under a line limit") {
+        // The truncated label must be shorter than the wrapped one, which is
+        // only true if the sentence needs more than two lines at this width.
+        // At a width the sentence already fits, a line limit leaves both
+        // labels the same size.
+        let sut = makeSUT()
+        let wrapped = label("labels.wrapped", in: sut)
+        let truncated = label("labels.truncated", in: sut)
+
+        let wrappedHeight = wrapped?.calculateAccumulatedFrame().height ?? 0
+        expect(wrapped?.calculateAccumulatedFrame().width).to(beLessThanOrEqualTo(220))
+        expect(truncated?.calculateAccumulatedFrame().width).to(beLessThanOrEqualTo(220))
+        // Three rendered lines against the wrapped label's four. The
+        // comparison is what keeps the demonstration meaningful: at a width
+        // the sentence already fits within the limit, both labels are the same
+        // height and the screen no longer shows the limit taking effect.
+        expect(truncated?.calculateAccumulatedFrame().height)
+          .to(beLessThan(wrappedHeight))
+      }
+
+      it("shows the one-line case running past the width, because it does") {
+        // SpriteKit ignores `preferredMaxLayoutWidth` at `numberOfLines = 1`.
+        // The page draws that rather than hiding it, and this is what would
+        // fail if a future OS started clamping.
+        let sut = makeSUT()
+        let unbroken = label("labels.unbroken", in: sut)
+
+        expect(unbroken?.calculateAccumulatedFrame().width).to(beGreaterThan(220))
+      }
+    } // context("the labels page")
   }
 }

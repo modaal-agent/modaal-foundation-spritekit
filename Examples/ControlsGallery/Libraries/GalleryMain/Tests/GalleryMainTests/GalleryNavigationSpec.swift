@@ -6,6 +6,7 @@ import ModaalSpriteKitSupport
 import Nimble
 import Quick
 import SpriteKit
+import UIKit
 
 final class GalleryNavigationSpec: QuickSpec {
   static override func spec() {
@@ -93,6 +94,30 @@ final class GalleryNavigationSpec: QuickSpec {
 
         expect(skView.scene).to(beAKindOf(HomeScene.self))
         expect(skView.scene) !== firstHome
+      }
+
+      it("leaves no UIKit overlay behind from the text input page") {
+        // Regression: the field is a subview of the `SKView`, not of anything
+        // the outgoing scene owns, so presenting Home over the page left it on
+        // top of the menu, still taking touches. `TextInputScene` detaches it
+        // from `willMove(from:)`; SpriteKit reports that transition to the
+        // scene, not to the node.
+        let page = GalleryPage(id: "textinput", title: "Text input") { size in
+          TextInputScene(size: size)
+        }
+        let (sut, skView) = makeSUT(catalog: [page])
+        // The controller presents from `viewDidLoad`, before any layout pass,
+        // so the view is zero-sized until given a frame, and the node skips
+        // placing a field against a zero-sized scene.
+        skView.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
+
+        sut.show(page)
+        expect(skView.subviews.compactMap { $0 as? UITextField }.count)
+          .to(equal(1), description: "the page should put its field up")
+
+        sut.showHome()
+
+        expect(skView.subviews.compactMap { $0 as? UITextField }).to(beEmpty())
       }
     } // context("returning home")
   }

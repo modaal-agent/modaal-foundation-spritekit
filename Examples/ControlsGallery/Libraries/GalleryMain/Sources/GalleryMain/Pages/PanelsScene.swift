@@ -11,8 +11,8 @@ import UIKit
 ///
 /// Two sliders drive the panel's width and height. The corners hold their
 /// authored size at every setting while the edges and the middle absorb the
-/// change — which is the whole claim, and is easier to believe while dragging
-/// than from a screenshot.
+/// change, which is the node's contract and is visible on this page while
+/// dragging.
 ///
 /// The shadow behind it is the extreme case: `shadow-soft.png` is 129 pt
 /// square and its cap insets are 64, so its centre is one source pixel

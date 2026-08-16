@@ -29,14 +29,25 @@ enum GalleryArt {
   static let progressTrack = "progress-track"
   static let progressFill = "progress-fill"
 
+  /// The checkbox's two states. There is no third picture, so the checkbox page
+  /// builds a two-state control and shows what `.mixed` falls back to.
+  static let checkboxOff = "checkbox-off"
+  static let checkboxOn = "checkbox-on"
+
+  /// The modal's dismiss button, normal and pressed.
+  static let buttonClose = "button-close"
+  static let buttonClosePressed = "button-close-pressed"
+
   /// Every name this type vends, for the test that checks they all resolve.
-  static let allNames = [tileWood, panel, shadowSoft, progressTrack, progressFill]
+  static let allNames = [
+    tileWood, panel, shadowSoft, progressTrack, progressFill,
+    checkboxOff, checkboxOn, buttonClose, buttonClosePressed,
+  ]
 
   /// The texture for `name`, or a flat magenta placeholder if it is missing.
   ///
-  /// A demo app that silently draws nothing is harder to diagnose than one
-  /// with an obvious hole in it, and `GalleryArtSpec` fails before either
-  /// reaches a screen.
+  /// A magenta rectangle is visible on screen, where a missing texture draws
+  /// nothing at all. `GalleryArtSpec` fails before either reaches a screen.
   @MainActor
   static func texture(_ name: String) -> SKTexture {
     if let cached = cache[name] {

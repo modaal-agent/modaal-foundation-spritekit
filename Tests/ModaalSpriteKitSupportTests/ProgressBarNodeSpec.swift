@@ -118,12 +118,12 @@ final class ProgressBarNodeSpec: QuickSpec {
     } // context("animated changes")
 
     context("accessibility") {
-      it("is an element, because a readout is interface") {
+      it("is an accessibility element") {
         let sut = makeSUT()
         expect(sut.isAccessibilityElement) == true
       }
 
-      it("carries no trait — there is nothing here to adjust") {
+      it("carries no trait, since the bar does not respond to touch") {
         expect(makeSUT().accessibilityTraits) == UIAccessibilityTraits.none
       }
 

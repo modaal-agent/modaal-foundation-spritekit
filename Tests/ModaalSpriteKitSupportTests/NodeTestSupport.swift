@@ -10,11 +10,10 @@ import UIKit
 // Textures for the display-node tests.
 //
 // These nodes cut a texture up and put the pieces somewhere else, so the
-// assertions that matter are rendered ones: a slice map that agrees with
-// itself is still wrong if the y-flip is backwards, and every arrangement of
-// nine plausible rectangles looks like a panel. The fixtures here are
-// therefore built out of flat, uniquely coloured cells, so a rendered pixel
-// names the source cell it came from.
+// assertions that matter are rendered ones: a slice map can agree with itself
+// and still be y-flipped, and any arrangement of nine rectangles looks like a
+// panel. The fixtures here are therefore built out of flat, uniquely coloured
+// cells, so a rendered pixel names the source cell it came from.
 //
 // Colours are drawn as sRGB and read back through the same offscreen render
 // path the atlas tests use, so the round trip is exact and the comparisons
@@ -25,8 +24,8 @@ import UIKit
 ///
 /// Every colour is distinct, so a rendered sample identifies exactly which
 /// source cell reached that part of the node. A y-flip swaps the first and
-/// last rows, an x-flip the first and last columns, and either shows up as a
-/// specific pair of mismatches rather than a vague "it looks wrong".
+/// last rows, an x-flip the first and last columns, and either fails as a
+/// named pair of mismatched cells.
 let sliceFixtureColors: [[UIColor]] = [
   [.rgb(255, 0, 0), .rgb(0, 255, 0), .rgb(0, 0, 255)],
   [.rgb(255, 255, 0), .rgb(255, 0, 255), .rgb(0, 255, 255)],
@@ -111,8 +110,8 @@ func makeFlatTexture(
 ///
 /// The node under test receives the sub-texture, so a slice or tile map that
 /// assumes it owns the whole image fails here while passing on a standalone
-/// texture — which is the difference `TiledNode.automatic` exists to notice
-/// and `NineSliceNode` has to compose through.
+/// texture. That is the difference `TiledNode.automatic` detects and
+/// `NineSliceNode` composes through.
 func makeAtlasFrame(
   of texture: SKTexture, pageSize: CGSize = CGSize(width: 128, height: 128)) -> SKTexture {
     let frameSize = texture.size()
@@ -152,6 +151,33 @@ private func makeImage(size: CGSize, draw: (CGContext) -> Void) -> UIImage {
     draw(context.cgContext)
   }
 }
+
+/// How many lines of text `label` actually draws.
+///
+/// Counted from the rendered pixels rather than from `calculateAccumulatedFrame()`:
+/// the reported frame is one line shorter than what appears on screen, which is
+/// exactly the discrepancy the line-limit tests are about. Rows containing any
+/// drawn pixel form one band per line, since the gaps between lines are empty.
+func renderedLineCount(
+  of label: SKLabelNode, canvas: CGSize = CGSize(width: 400, height: 300)) -> Int {
+    let scene = SKScene(size: canvas)
+    scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+    scene.addChild(label)
+    guard let bitmap = renderOffscreen(scene, size: canvas) else { return -1 }
+
+    var bands = 0
+    var inBand = false
+    for y in 0..<Int(canvas.height) {
+      var hasInk = false
+      for x in 0..<Int(canvas.width) where bitmap[x, y].3 > 8 {
+        hasInk = true
+        break
+      }
+      if hasInk, !inBand { bands += 1 }
+      inBand = hasInk
+    }
+    return bands
+  }
 
 // MARK: - Rendered assertions
 

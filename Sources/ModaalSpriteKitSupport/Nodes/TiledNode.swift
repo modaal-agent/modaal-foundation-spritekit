@@ -6,11 +6,11 @@ import simd
 
 /// A seamless texture repeated to fill an arbitrary frame.
 ///
-/// This is the answer to background art that has to cover several screen sizes
-/// and both orientations. A repeating texture tiles to any aspect ratio from
-/// one square art unit, so there is no per-orientation artwork to draw, ship,
-/// or pick between at runtime — which is a different and cheaper answer than
-/// rotating a symmetric image or shipping a portrait file and a landscape file.
+/// A repeating texture tiles to any aspect ratio from one square art unit, so
+/// a background covering several screen sizes and both orientations needs no
+/// per-orientation artwork to draw, ship, or pick between at runtime. The
+/// alternatives are rotating a symmetric image or shipping a portrait file and
+/// a landscape file; both cost more art and more bytes.
 ///
 /// The content is centred on the node's origin, and the **tile phase is
 /// anchored at that origin**: growing the node adds tiles at its edges instead
@@ -30,7 +30,7 @@ import simd
 /// - **`.nearest` filtering behaves identically on both paths**, so pixel art
 ///   tiles the same way whichever mode resolves.
 ///
-/// Not an accessibility element: a background is decoration.
+/// `isAccessibilityElement` stays `false`; a tiled background is decoration.
 public final class TiledNode: SKNode {
 
   /// How the repetition is drawn.

@@ -12,8 +12,8 @@ import UIKit
 /// the centre stretches along both. One panel texture therefore serves every
 /// panel size in a game, at whatever aspect ratio the layout produces.
 ///
-/// The centre may be as small as a single source pixel, which is what makes
-/// this the way to ship a large soft shadow or a flat-centred panel: the file
+/// The centre may be as small as a single source pixel, which is how a large
+/// soft shadow or a flat-centred panel ships as a small file: the texture
 /// carries the corner and edge detail only, and the area between them is one
 /// texel stretched.
 ///
@@ -28,12 +28,12 @@ import UIKit
 /// **`SKSpriteNode.centerRect` is the lighter alternative** when its
 /// constraints fit: it is one node and one draw, but it stretches by *scale*
 /// rather than by size, offers a single filtering mode for the whole texture,
-/// and gives no per-slice access. This node earns its extra draws through
-/// deterministic layout in points, composition from an atlas frame, and a node
-/// tree a test can inspect.
+/// and gives no per-slice access. Use this node, and its extra draws, when you
+/// need layout in points, composition from an atlas frame, or a node tree a
+/// test can inspect.
 ///
-/// Not an accessibility element: a panel background is decoration, and the
-/// controls drawn on top of it are what VoiceOver should reach.
+/// `isAccessibilityElement` stays `false`: a panel background is decoration,
+/// and VoiceOver should reach the controls drawn on top of it.
 public final class NineSliceNode: SKNode {
 
   /// The rendered size, in points.

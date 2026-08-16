@@ -2,14 +2,41 @@
 
 ## [Unreleased]
 
-Additive, source-compatible. Three display nodes in a new `Nodes/` group,
-each demonstrated by a screen in `Examples/ControlsGallery`.
+Additive, source-compatible. Seven new nodes — three that display and four that
+interact — each demonstrated by a screen in `Examples/ControlsGallery`.
 
 ### Added
 
+- **`CheckboxNode`** (`ModaalSpriteKitSupport`) — `Button`'s touch handling
+  carrying a value instead of firing an action. The third state is opt-in with a
+  `mixedTexture`; a tap maps `mixed` to `checked`, so `setState(.mixed)` is the
+  only way in and the code summarising a partly-selected collection is what
+  calls it. `setState` is quiet by default, so seeding from stored state does
+  not echo back into the store, and `statePublisher` replays on subscribe.
+- **`ModalOverlayNode`** (`ModaalSpriteKitSupport`) — input barrier, dimmer and
+  panel slide, with `.layoutChanged` posted on both edges so VoiceOver
+  re-collects its elements instead of landing on a button behind the panel. The
+  barrier is one sprite with `isUserInteractionEnabled` set, so the caller does
+  not have to disable and re-enable the nodes behind the modal. The alert
+  *content* is not shipped: it is a thirty-line recipe on the gallery's Modal
+  screen, composed from `NineSliceNode`, `ThemedLabel` and `Button`.
+- **`TextInputNode`** (`ModaalSpriteKitSupport`) — single-line entry as a real
+  `UITextField` held over the scene through `screenRect(of:)`, so the keyboard,
+  selection, autocorrect and VoiceOver come from UIKit rather than from sprites.
+  The field holds the text; the node installs no position registry, and it does
+  not move content out of the keyboard's way, which the docs show the caller
+  doing. Call `detachOverlay()` from the scene's `willMove(from:)`: presenting a
+  different scene does not remove the outgoing scene's nodes, and the field is a
+  subview of the view rather than of the scene.
+- **`TextureFilledLabelNode`** (`ModaalSpriteKitSupport`) — text painted with a
+  texture, as an `SKCropNode` masked by a `ThemedLabel`. Not a shader: a
+  fragment shader over the glyphs needs the fill's texture coordinates as a
+  uniform, recalculated on every text change, where the stencil pass holds no
+  uniform.
+
 - **`TiledNode`** (`ModaalSpriteKitSupport`) — a seamless texture repeated to
-  fill an arbitrary frame, which is what removes per-orientation background
-  art: one square unit covers every aspect ratio. Two mechanisms behind one
+  fill an arbitrary frame: one square unit covers every aspect ratio, so a
+  background needs no per-orientation artwork. Two mechanisms behind one
   contract — a fragment shader that wraps the sampling coordinate (one node,
   one draw, resize is a uniform write) and a clipped sprite grid — with
   `.automatic` giving a standalone texture the shader and an atlas frame the
@@ -20,17 +47,30 @@ each demonstrated by a screen in `Examples/ControlsGallery`.
 - **`NineSliceNode`** (`ModaalSpriteKitSupport`) —
   `UIImage.resizableImage(withCapInsets:)` for SpriteKit: corners fixed, edges
   stretched along one axis, centre along both, from cap insets in points of the
-  texture's natural size. A centre as small as one source pixel is what lets a
-  large soft shadow ship as a small file. Zero insets drop their slices, so the
+  texture's natural size. A centre as small as one source pixel lets a large
+  soft shadow ship as a small file. Zero insets drop their slices, so the
   same type is the three-slice strip and, at `.zero`, a plain stretched sprite.
   `size` is clamped at the inset sums and re-lays the existing slices rather
   than rebuilding them.
 - **`ProgressBarNode`** (`ModaalSpriteKitSupport`) — a determinate bar built
   from two `NineSliceNode`s, the fill revealed by a crop mask so its caps stay
   round at every value rather than squashing as the bar empties. Clamped
-  `0...1`, optionally animated, and an accessibility element that reads as a
-  percentage: a progress readout is interface, and there is no other way for a
-  player using VoiceOver to learn how far along a load is.
+  `0...1`, optionally animated, and an accessibility element that reads its
+  value as a percentage, which is how a VoiceOver user learns how far along a
+  load is.
+
+### Documented
+
+- **Multiline and truncation** (`docs/ModaalSpriteKitSupport.md`, Fonts). No
+  wrapping helper ships: `SKLabelNode`'s `numberOfLines`, `lineBreakMode` and
+  `preferredMaxLayoutWidth` do the work, and `ThemedLabel`'s `attributedText`
+  does not interfere with them. Two measured facts are documented instead.
+  `numberOfLines` is off by one from its name — `2` draws three lines — so a
+  panel sized for the number asked for overflows by one. And `numberOfLines = 1`
+  ignores `preferredMaxLayoutWidth` entirely, for every line break mode, so a
+  one-line clamp renders at full width. Exactly two rendered lines is therefore
+  unreachable. Both hold for a plain `SKLabelNode` too, and `ThemedLabelSpec`
+  pins them by counting rendered lines from the pixels.
 
 ## [0.1.1] — 2026-08-12
 

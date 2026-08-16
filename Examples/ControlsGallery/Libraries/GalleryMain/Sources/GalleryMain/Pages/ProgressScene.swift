@@ -8,13 +8,12 @@ import UIKit
 /// `ProgressBarNode` driven by three buttons.
 ///
 /// The step buttons move the bar immediately; "Animate" runs it to full over
-/// its `animationDuration`, which is the case that separates what the bar
-/// *means* from what it currently *shows* — the readout below updates at once
-/// while the fill is still travelling.
+/// its `animationDuration`. During that run `progress` already reports the new
+/// value, so the readout below reads 100% while the fill is still travelling.
 ///
-/// The bar reads out as a percentage to VoiceOver. It is the one node on these
-/// three pages that is an accessibility element: the panel and the tiled
-/// background are decoration, a progress readout is interface.
+/// The bar reads out as a percentage to VoiceOver, and it is the only
+/// accessibility element on this page: the panel and the tiled background are
+/// decoration.
 final class ProgressScene: DemoScene {
 
   /// Both textures are horizontal strips with rounded ends, so only the left

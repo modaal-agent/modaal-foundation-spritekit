@@ -27,6 +27,13 @@ final class GalleryArtSpec: QuickSpec {
         GalleryArt.shadowSoft: CGSize(width: 129, height: 129),
         GalleryArt.progressTrack: CGSize(width: 904, height: 11),
         GalleryArt.progressFill: CGSize(width: 366, height: 14),
+        GalleryArt.checkboxOff: CGSize(width: 80, height: 80),
+        GalleryArt.checkboxOn: CGSize(width: 80, height: 80),
+        GalleryArt.buttonClose: CGSize(width: 55, height: 54),
+        // A point larger than the normal state in the source art. `Button`
+        // draws every state at the node's own size, so this is recorded rather
+        // than corrected.
+        GalleryArt.buttonClosePressed: CGSize(width: 56, height: 56),
       ]
       for (name, size) in expected {
         expect(GalleryArt.texture(name).size()).to(equal(size), description: name)
@@ -34,9 +41,10 @@ final class GalleryArtSpec: QuickSpec {
     }
 
     it("leaves the shadow's centre at one source pixel") {
-      // 129 points across with cap insets of 64 is what makes the soft shadow
-      // a 1 KB file at any size. A resize of the asset would quietly turn the
-      // stretched centre into a stretched gradient.
+      // 129 points across with cap insets of 64 leaves a one-pixel centre,
+      // which is what keeps the soft shadow a 1 KB file at any drawn size.
+      // Resizing the asset turns that stretched pixel into a stretched
+      // gradient.
       let side = GalleryArt.texture(GalleryArt.shadowSoft).size().width
       expect(side - 64 * 2) == 1
     }

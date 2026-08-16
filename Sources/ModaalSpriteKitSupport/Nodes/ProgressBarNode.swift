@@ -16,11 +16,10 @@ import UIKit
 ///
 /// The content is centred on the node's origin.
 ///
-/// An accessibility element, unlike the decorative nodes beside it: a progress
-/// readout is interface, and a player using VoiceOver has no other way to learn
-/// how far along a download or a level load is. It carries no trait — it is not
-/// adjustable, because nothing here responds to touch — and reads its value as
-/// a percentage.
+/// `isAccessibilityElement` is `true`, unlike the decorative nodes in this
+/// module: the percentage this element reads out is how a VoiceOver user learns
+/// how far along a download or a level load is. It carries no trait, since the
+/// bar does not respond to touch.
 public final class ProgressBarNode: SKNode, UIAccessibilityIdentification {
 
   /// How full the bar is, `0...1`.
@@ -32,10 +31,10 @@ public final class ProgressBarNode: SKNode, UIAccessibilityIdentification {
   /// The bar's size, in points.
   ///
   /// Setting it re-lays the track, the fill and the reveal mask at the current
-  /// `progress`, and cancels an animation in flight — the bar lands at the
-  /// value it already reports rather than finishing a move against geometry
-  /// that no longer exists. A bar laid out as a fraction of the screen needs
-  /// this on every rotation.
+  /// `progress`, and cancels an animation in flight, so the bar lands at the
+  /// value it already reports rather than finishing a move against the old
+  /// geometry. A bar laid out as a fraction of the screen needs this on every
+  /// rotation.
   public var size: CGSize {
     get { contentSize }
     set {

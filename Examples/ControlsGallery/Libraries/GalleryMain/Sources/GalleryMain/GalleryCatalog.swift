@@ -5,8 +5,8 @@
 ///
 /// Each control added to `ModaalSpriteKitSupport` lands its page here in the
 /// same change that adds the control, together with the page's tests and its
-/// committed screenshot reference. The catalog therefore always matches the set
-/// of shipped controls — there is no "gallery catch-up" work item.
+/// committed screenshot reference. The catalog therefore matches the set of
+/// shipped controls at every commit.
 ///
 /// Main-actor isolated: a page's scene factory is main-actor work, which makes
 /// the page values themselves non-`Sendable`.
@@ -21,6 +21,18 @@ public enum GalleryCatalog {
     },
     GalleryPage(id: "progress", title: "Progress") { size in
       ProgressScene(size: size)
+    },
+    GalleryPage(id: "checkbox", title: "Checkbox") { size in
+      CheckboxScene(size: size)
+    },
+    GalleryPage(id: "modal", title: "Modal") { size in
+      ModalScene(size: size)
+    },
+    GalleryPage(id: "textinput", title: "Text input") { size in
+      TextInputScene(size: size)
+    },
+    GalleryPage(id: "labels", title: "Labels") { size in
+      LabelsScene(size: size)
     },
   ]
 }
