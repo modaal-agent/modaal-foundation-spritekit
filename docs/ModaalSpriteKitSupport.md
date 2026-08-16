@@ -112,6 +112,12 @@ holds only if a reader can check the fixture's geometry: a hand-authored binary
 blob would agree with whatever the loader does, correct or not. The script's
 docstring lists which property of the fixture each test depends on.
 
+Gallery: `Examples/ControlsGallery` loads every sprite it draws from one packed
+atlas through `TextureAtlasLoader`. Its
+[`Scripts/pack-atlases.sh`](../Examples/ControlsGallery/Scripts/pack-atlases.sh)
+is a worked example of the whole path — source PNGs outside the build tree,
+`atlaspack` producing the committed page, name map and sprite enum.
+
 ## Audio
 
 Music and effects are separate protocols because they are separate problems:
@@ -169,6 +175,13 @@ effects.play(GameSound.tap)
   switch wants `.playback` instead, which is a product decision, so it is a
   different `AudioSessionActivating` rather than a flag.
 
+Gallery: `Examples/ControlsGallery` keeps its three effects and the one
+preloaded player in `GallerySound.swift`, and plays them from the pages — a
+button's `action` on the Buttons screen, the present/dismiss calls on the Modal
+screen, and a tenth-crossing on the Slider & Progress screen. No control plays
+anything itself: which press deserves a sound is a decision about the screen,
+so it is made at the call site.
+
 ## `Button`
 
 ```swift
@@ -206,11 +219,21 @@ element list is cached). Supply the two things only the caller knows:
 `accessibilityIdentifier` — the stable automation handle that survives copy
 edits and localization.
 
+Gallery: `Examples/ControlsGallery`, Buttons screen — one button per thing the
+type does that a `touchesEnded`-only implementation does not: a pressed texture
+with a press scale, `touchBounds` widened past the artwork and outlined so the
+difference is visible, and a disabled texture on a button that leaves the
+accessibility tree while disabled.
+
 ## `Slider`
 
 ```swift
 public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
   public enum State { case normal, dragging, disabled }
+
+  public struct Fill {
+    public init(texture: SKTexture, capInsets: UIEdgeInsets, inset: CGFloat = 0)
+  }
 
   public var touchBounds: CGRect?
   public private(set) var state: State
@@ -227,17 +250,47 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
     fillColor: UIColor,
     thumbColor: UIColor,
     value: CGFloat = 0)
+  public init(
+    size: CGSize,
+    trackTexture: SKTexture,
+    trackCapInsets: UIEdgeInsets,
+    trackHeight: CGFloat,
+    fill: Fill? = nil,
+    thumbTexture: SKTexture,
+    thumbSize: CGSize,
+    value: CGFloat = 0)
   public func setValue(_ newValue: CGFloat, notify: Bool = false)
   public func setContentSize(_ newSize: CGSize, trackHeight: CGFloat, thumbDiameter: CGFloat)
+  public func setContentSize(_ newSize: CGSize, trackHeight: CGFloat, thumbSize: CGSize)
 }
 ```
 
-A continuous `0...1` control that draws its own track, fill and thumb from the
-colours it is given. The drag is tracked by touch identity, tapping anywhere on
-the strip jumps the thumb there and begins the drag, the value emits **during**
-the drag rather than on release, the node's whole `size` is the touch target
-rather than the drawn track's `trackHeight`, and a cancelled touch releases the
-thumb rather than leaving it stuck.
+A continuous `0...1` control. The drag is tracked by touch identity, tapping
+anywhere on the strip jumps the thumb there and begins the drag, the value emits
+**during** the drag rather than on release, the node's whole `size` is the touch
+target rather than the drawn track's `trackHeight`, and a cancelled touch
+releases the thumb rather than leaving it stuck.
+
+It draws itself either from three colours or from artwork, and only the drawing
+differs: the touches, the value, the publisher and the accessibility are the
+same code either way. Pick the colour initialiser for a control the app's theme
+tints, the texture one for a control the art directs.
+
+The textured track and fill are each a `NineSliceNode`, so a strip authored once
+stretches to whatever width the layout gives it with its ends intact, and the
+fill is revealed by a crop mask for the reason `ProgressBarNode` gives — scaling
+the fill sprite to the value would squash its left cap as the slider empties.
+Both backings fill up to the thumb's **centre**, so the filled part meets the
+thumb rather than trailing it by half a thumb at the top of the range.
+
+`Fill` is optional and its three values travel together, because slider artwork
+usually ships as a track and a thumb with no filled state to draw. Its `inset`
+applies to the track's height as well as its length, so the fill re-derives its
+own size when a layout pass changes `trackHeight`.
+
+`thumbSize` rather than a diameter: the travel is inset by the thumb's **width**
+so it never hangs off either end, and artwork is often not square. The
+`thumbDiameter` overloads are the square case spelled shorter.
 
 `setValue` defaults to `notify: false`, so a settings panel can seed the thumb
 from stored state without the change echoing back into the service that stored
@@ -246,6 +299,10 @@ it. `valuePublisher` replays the current value on subscribe.
 VoiceOver treats it as `.adjustable`: one swipe moves 10% of the range, the
 value reads as a percentage, and the reported frame is the whole touch strip.
 As with `Button`, set `accessibilityLabel` and `accessibilityIdentifier`.
+
+Gallery: `Examples/ControlsGallery`, Slider & Progress screen for the textured
+one — it drives a `ProgressBarNode`, and the buttons move both without the quiet
+`setValue` echoing back — and the Panels screen for two colour-drawn ones.
 
 ## `TiledNode`
 
@@ -707,6 +764,9 @@ The cost of that mechanism: the inherited `text`, `fontSize` and `fontColor`
 are **inert** on this class — assigning them silently does nothing, because the
 label draws from the attributes. Use `displayText`, `pointSize` and
 `displayColor`, which re-render on assignment.
+
+Gallery: `Examples/ControlsGallery` uses it for every piece of text it draws —
+each screen's title, the captions, and the readouts its controls publish into.
 
 ### Multiline and truncation
 

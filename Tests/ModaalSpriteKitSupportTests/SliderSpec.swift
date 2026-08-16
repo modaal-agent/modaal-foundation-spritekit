@@ -280,5 +280,131 @@ final class SliderSpec: QuickSpec {
         expect(sut.value) == 1
       }
     } // context("touchBounds")
+
+    context("built from textures") {
+      let caps = UIEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
+      let trackHeight: CGFloat = 20
+
+      /// `@MainActor` so this adds no strict-concurrency warning: building a
+      /// node reaches main-actor-isolated SpriteKit, and a local function does
+      /// not inherit the isolation an `it` closure has.
+      @MainActor
+      func makeTexturedSUT(
+        hasFill: Bool = true,
+        fillInset: CGFloat = 0,
+        // 26 × 26 — `thumbDiameter` spelled out, so the travel and the
+        // coordinates above hold for the textured SUT too. A default argument
+        // in a local function cannot read a local constant.
+        thumbSize: CGSize = CGSize(width: 26, height: 26),
+        value: CGFloat = 0) -> Slider {
+          let fill = Slider.Fill(
+            texture: makeFlatTexture(color: .rgb(0, 255, 0)),
+            capInsets: caps,
+            inset: fillInset)
+          return Slider(
+            size: size,
+            trackTexture: makeFlatTexture(),
+            trackCapInsets: caps,
+            trackHeight: trackHeight,
+            fill: hasFill ? fill : nil,
+            thumbTexture: makeFlatTexture(color: .rgb(255, 255, 255)),
+            thumbSize: thumbSize,
+            value: value)
+        }
+
+      it("draws the track at the track height, not the strip height") {
+        // The strip is 44pt because that is the touch target; drawing the
+        // artwork that tall would make a 20pt groove look like a button.
+        let drawn = makeTexturedSUT().trackDrawnSize
+        expect(drawn) == CGSize(width: 200, height: trackHeight)
+      }
+
+      it("draws the thumb at the size it was given, square or not") {
+        let sut = makeTexturedSUT(thumbSize: CGSize(width: 40, height: 26))
+        expect((sut.thumbNode as? SKSpriteNode)?.size) == CGSize(width: 40, height: 26)
+      }
+
+      it("insets the travel by the thumb's width, not its height") {
+        // A wide, short thumb is the case a `thumbDiameter` API cannot state.
+        // 200 wide less a 40 wide thumb leaves 160 of travel, so full value
+        // puts the centre at +80 rather than at +87.
+        let sut = makeTexturedSUT(thumbSize: CGSize(width: 40, height: 26), value: 1)
+        expect(sut.thumbNode.position.x).to(beCloseTo(80))
+      }
+
+      it("insets the fill inside the track on both axes") {
+        expect(makeTexturedSUT().fillWidth) == 200
+        expect(makeTexturedSUT(fillInset: 4).fillWidth) == 192
+      }
+
+      it("fills up to the thumb's centre, not to a fraction of the width") {
+        // The two differ by half a thumb, which is the gap a fill revealed at
+        // `value * width` leaves between itself and the thumb at the top of
+        // the range. At value 0 the thumb's centre is already 13pt in, so 13pt
+        // of fill is correct rather than none.
+        let sut = makeTexturedSUT()
+
+        expect(sut.revealedFillWidth) == 13
+
+        sut.setValue(0.5)
+        expect(sut.revealedFillWidth).to(beCloseTo(100))
+
+        sut.setValue(1)
+        expect(sut.revealedFillWidth).to(beCloseTo(187))
+      }
+
+      it("keeps the reveal inside the inset fill at both extremes") {
+        let sut = makeTexturedSUT(fillInset: 4)
+
+        expect(sut.revealedFillWidth) == 9
+
+        sut.setValue(1)
+        expect(sut.revealedFillWidth).to(beCloseTo(183))
+      }
+
+      it("takes artwork with no fill at all") {
+        // Slider art often ships as a track and a thumb only.
+        let sut = makeTexturedSUT(hasFill: false, value: 0.5)
+
+        expect(sut.fillWidth) == 0
+        expect(sut.revealedFillWidth) == 0
+        expect(sut.thumbNode.position.x).to(beCloseTo(0))
+      }
+
+      it("re-lays the track, the fill and the thumb on a resize") {
+        // Running the layout pass is what a rotation does; the fill re-derives
+        // its own height from the new track height rather than being restated.
+        let sut = makeTexturedSUT(fillInset: 4, value: 1)
+
+        sut.setContentSize(
+          CGSize(width: 400, height: 44),
+          trackHeight: 30,
+          thumbSize: CGSize(width: 26, height: 26))
+
+        expect(sut.trackDrawnSize) == CGSize(width: 400, height: 30)
+        expect(sut.fillWidth) == 392
+        expect(sut.revealedFillWidth).to(beCloseTo(383))
+        expect(sut.thumbNode.position.x).to(beCloseTo(187))
+      }
+
+      it("handles touches the same way the colour-drawn slider does") {
+        // The backing changes what is drawn and nothing else: one press state
+        // machine, one value, one publisher.
+        let sut = makeTexturedSUT()
+        var received = [CGFloat]()
+        let cancellable = sut.valuePublisher.dropFirst().sink { received.append($0) }
+        let touch = UITouch()
+
+        sut.pressBegan(touch: touch, at: centre)
+        sut.pressMoved(touch: touch, to: rightEnd)
+        sut.pressEnded(touch: touch, at: rightEnd)
+
+        expect(sut.state) == .normal
+        expect(sut.value).to(beCloseTo(1))
+        expect(received.count) == 2
+        expect(sut.accessibilityValue) == "100%"
+        cancellable.cancel()
+      }
+    } // context("built from textures")
   }
 }
