@@ -7,11 +7,16 @@
 internal enum GallerySprite: String, CaseIterable, Sendable {
   case buttonClose = "button-close"
   case buttonClosePressed = "button-close-pressed"
+  case buttonDisabled = "button-disabled"
+  case buttonPrimary = "button-primary"
+  case buttonPrimaryPressed = "button-primary-pressed"
   case checkboxOff = "checkbox-off"
   case checkboxOn = "checkbox-on"
   case panel = "panel"
   case progressFill = "progress-fill"
   case progressTrack = "progress-track"
   case shadowSoft = "shadow-soft"
+  case sliderThumb = "slider-thumb"
+  case sliderTrack = "slider-track"
   case tileWood = "tile-wood"
 }

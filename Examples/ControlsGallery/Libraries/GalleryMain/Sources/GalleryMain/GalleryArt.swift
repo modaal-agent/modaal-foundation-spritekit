@@ -39,6 +39,13 @@ enum GalleryArt {
   static let progressTrack = GallerySprite.progressTrack
   static let progressFill = GallerySprite.progressFill
 
+  /// The slider's track and thumb: a 696×52 rope with a ring at each end, and
+  /// a 44 pt wooden knob. The rings are 48 pt of the strip at either end, which
+  /// is what the page holds with cap insets; everything between them stretches
+  /// to whatever width the layout gives the control.
+  static let sliderTrack = GallerySprite.sliderTrack
+  static let sliderThumb = GallerySprite.sliderThumb
+
   /// The checkbox's two states. There is no third picture, so the checkbox page
   /// builds a two-state control and shows what `.mixed` falls back to.
   static let checkboxOff = GallerySprite.checkboxOff
@@ -47,6 +54,17 @@ enum GalleryArt {
   /// The modal's dismiss button, normal and pressed.
   static let buttonClose = GallerySprite.buttonClose
   static let buttonClosePressed = GallerySprite.buttonClosePressed
+
+  /// A wooden icon button, normal and pressed — the pair `Button` swaps
+  /// between on touch-down and touch-up.
+  static let buttonPrimary = GallerySprite.buttonPrimary
+  static let buttonPrimaryPressed = GallerySprite.buttonPrimaryPressed
+
+  /// What a button shows once it is disabled. A different glyph rather than a
+  /// dimmed copy of the primary one: the art set has no dimmed variant, and a
+  /// visibly different picture demonstrates `setTexture(_:forState:)` more
+  /// plainly than a subtle one would.
+  static let buttonDisabled = GallerySprite.buttonDisabled
 
   /// The texture for `sprite`, or a flat magenta placeholder if the atlas did
   /// not load.

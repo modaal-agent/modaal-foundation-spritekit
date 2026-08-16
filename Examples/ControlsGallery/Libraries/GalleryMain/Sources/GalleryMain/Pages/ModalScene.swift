@@ -18,6 +18,11 @@ import UIKit
 /// it, as does a tap on the dimmed background: `dismissesOnBackgroundTap` is on
 /// here to demonstrate it, and off by default on the node, so a confirmation
 /// the player has to answer is not dismissed by a stray tap.
+///
+/// The sounds are played here, by the page: the panel's slide gets a `whoosh`
+/// in both directions, and the button that commits gets a `confirm` on top of
+/// it. `ModalOverlayNode` plays nothing itself — which two of these three
+/// buttons deserve a sound is a decision about this screen.
 final class ModalScene: DemoScene {
 
   private static let panelSize = CGSize(width: 380, height: 210)
@@ -55,7 +60,9 @@ final class ModalScene: DemoScene {
     super.init(size: size, title: "Modal", identifier: "modal")
 
     showButton.action = { [weak self] in self?.present() }
-    alert.confirm.action = { [weak self] in self?.answer("Confirmed") }
+    // Only the committing button gets the second sound; "Stay" and the close
+    // glyph are ways out, and a way out that congratulates itself is noise.
+    alert.confirm.action = { [weak self] in self?.answer("Confirmed", sound: .confirm) }
     alert.cancel.action = { [weak self] in self?.answer("Cancelled") }
     alert.close.action = { [weak self] in self?.answer("Closed") }
   }
@@ -88,11 +95,16 @@ final class ModalScene: DemoScene {
   private func present() {
     readout.displayText = ""
     overlay.present(in: self)
+    GalleryAudio.play(.whoosh)
   }
 
-  private func answer(_ choice: String) {
+  private func answer(_ choice: String, sound: GallerySound? = nil) {
     readout.displayText = "You chose: \(choice)"
     overlay.dismiss()
+    GalleryAudio.play(.whoosh)
+    if let sound {
+      GalleryAudio.play(sound)
+    }
   }
 
   /// The alert recipe: a nine-sliced panel, a title, two buttons and a close

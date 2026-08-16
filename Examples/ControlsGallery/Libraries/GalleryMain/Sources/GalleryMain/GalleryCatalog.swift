@@ -13,13 +13,18 @@
 @MainActor
 public enum GalleryCatalog {
   public static let pages: [GalleryPage] = [
+    GalleryPage(id: "buttons", title: "Buttons") { size in
+      ButtonsScene(size: size)
+    },
     GalleryPage(id: "tiled", title: "Tiled backgrounds") { size in
       TiledBackgroundScene(size: size)
     },
     GalleryPage(id: "panels", title: "Panels") { size in
       PanelsScene(size: size)
     },
-    GalleryPage(id: "progress", title: "Progress") { size in
+    // The id stays `progress` though the title has grown a control: it names
+    // the screenshot reference and every accessibility identifier on the page.
+    GalleryPage(id: "progress", title: "Slider & Progress") { size in
       ProgressScene(size: size)
     },
     GalleryPage(id: "checkbox", title: "Checkbox") { size in

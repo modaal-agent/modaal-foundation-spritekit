@@ -45,7 +45,12 @@ let package = Package(
         // running. The *source* PNGs it is packed from are not here at all:
         // they live in Examples/ControlsGallery/Art/Gallery, outside every
         // build tree, and `Scripts/pack-atlases.sh` turns them into these.
-        .copy("Atlases")
+        .copy("Atlases"),
+        // `.copy` for the same reason: `GallerySound` resolves each file in
+        // the `Sounds` subdirectory, which `.process` would flatten away.
+        // These are authored files, not generated ones — there is no packing
+        // step for audio.
+        .copy("Sounds"),
       ],
       swiftSettings: strictConcurrency
     ),

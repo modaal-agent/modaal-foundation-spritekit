@@ -40,9 +40,24 @@ final class GalleryArtSpec: QuickSpec {
       }
     }
 
+    it("gives the button's two primary states different pictures") {
+      // The pressed texture is only ever seen while a finger is down, so
+      // nothing else would notice the two entries pointing at one frame.
+      expect(GalleryArt.texture(GalleryArt.buttonPrimary))
+        !== GalleryArt.texture(GalleryArt.buttonPrimaryPressed)
+      expect(GalleryArt.texture(GalleryArt.buttonPrimary))
+        !== GalleryArt.texture(GalleryArt.buttonDisabled)
+    }
+
     it("loads each texture at its authored pixel size") {
       // The atlas frames carry the authored size, so this catches a repack
       // that resampled the artwork.
+      //
+      // Compared per axis with a tolerance rather than as an equal `CGSize`:
+      // `SKTexture.size()` multiplies the frame's unit rect back out by the
+      // page dimensions, so a frame that divides the page unevenly comes back
+      // a fraction of a point off. Adding a sprite changes the page width and
+      // moves which frames land exactly — the artwork has not been resampled.
       let expected: [GallerySprite: CGSize] = [
         .tileWood: CGSize(width: 256, height: 256),
         .panel: CGSize(width: 448, height: 222),
@@ -56,10 +71,21 @@ final class GalleryArtSpec: QuickSpec {
         // draws every state at the node's own size, so this is recorded rather
         // than corrected.
         .buttonClosePressed: CGSize(width: 56, height: 56),
+        .buttonPrimary: CGSize(width: 96, height: 88),
+        .buttonPrimaryPressed: CGSize(width: 96, height: 88),
+        .buttonDisabled: CGSize(width: 112, height: 112),
+        // The Slider & Progress page draws the rope at this exact height, so
+        // a resample here would squash the rings at its ends into ovals: the
+        // cap insets hold their width, and nothing holds their height.
+        .sliderTrack: CGSize(width: 696, height: 52),
+        .sliderThumb: CGSize(width: 44, height: 44),
       ]
       for (sprite, size) in expected {
-        expect(GalleryArt.texture(sprite).size()).to(
-          equal(size), description: sprite.rawValue)
+        let actual = GalleryArt.texture(sprite).size()
+        expect(actual.width).to(
+          beCloseTo(size.width, within: 0.01), description: sprite.rawValue)
+        expect(actual.height).to(
+          beCloseTo(size.height, within: 0.01), description: sprite.rawValue)
       }
     }
 
@@ -85,6 +111,26 @@ final class GalleryArtSpec: QuickSpec {
       // gradient.
       let side = GalleryArt.texture(GalleryArt.shadowSoft).size().width
       expect(side - 64 * 2) == 1
+    }
+
+    it("resolves every sound in the target's bundle") {
+      // `SoundEffectsPlayer` skips an effect whose file it cannot read and
+      // `play(_:)` then returns silently, so a sound dropped from the bundle
+      // is inaudible rather than a failure. This is where it fails: the URL
+      // `GallerySound` falls back to does not exist.
+      for sound in GallerySound.allCases {
+        expect(FileManager.default.fileExists(atPath: sound.url.path)).to(
+          beTrue(), description: "\(sound.rawValue).m4a")
+      }
+    }
+
+    it("gives the tap two players and the rest one") {
+      // One player can only be playing once. The tap is the effect a fast
+      // second press can catch mid-note, so it gets the overlap; the modal's
+      // two cannot overlap themselves.
+      expect(GallerySound.tap.playerCount) == 2
+      expect(GallerySound.whoosh.playerCount) == 1
+      expect(GallerySound.confirm.playerCount) == 1
     }
   }
 }

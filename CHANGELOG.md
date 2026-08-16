@@ -1,5 +1,76 @@
 # Changelog
 
+## [Unreleased]
+
+Additive and source-compatible: every 0.1.2 call site compiles unchanged.
+`Slider` learned to draw itself from artwork, and the example app grew a screen,
+a sound layer and an art pass.
+
+### Added
+
+- **`Slider`, texture-backed drawing** — a second initialiser taking a track
+  texture with cap insets, an optional `Slider.Fill` and a thumb texture, beside
+  the one taking three colours. Only the drawing differs: the touch handling,
+  the value, the publisher and the accessibility are the same code either way.
+  The track and the fill are each a `NineSliceNode`, so a strip authored once
+  stretches to any width with its ends intact, and the fill is revealed by a
+  crop mask rather than scaled — which is what stops its left cap being squashed
+  as the slider empties. Both backings now fill up to the thumb's centre, so the
+  filled part meets the thumb instead of trailing it by half a thumb at the top
+  of the range.
+
+  `Slider.Fill` is optional because slider artwork usually ships as a track and
+  a thumb with no filled state to draw, and its `inset` applies to the track's
+  height as well as its length, so the fill re-derives its own size when a
+  layout pass changes `trackHeight`.
+
+  `setContentSize(_:trackHeight:thumbSize:)` joins the `thumbDiameter` overload:
+  the travel is inset by the thumb's width so it never hangs off either end, and
+  artwork is often not square. The existing overload is now the square case
+  spelled shorter.
+- **`Examples/ControlsGallery`, Buttons screen** — one button per thing
+  `Button` does that a `touchesEnded`-only implementation does not: a pressed
+  texture with a press scale, `touchBounds` widened past the artwork and
+  outlined so the difference is visible, and a disabled texture on a button
+  that leaves the accessibility tree while disabled.
+- **`Examples/ControlsGallery`, sound** — three effects behind `GallerySound`
+  and one preloaded `SoundEffectsPlayer`. The pages play them and the controls
+  do not: a press on the Buttons screen, the panel slide and the committing
+  button on the Modal screen, and a tenth crossed on the Slider & Progress
+  screen. Which press deserves a sound is a decision about the screen, so it
+  is made at the call site.
+
+### Changed
+
+- **`Examples/ControlsGallery`, Home** — the landing screen draws a `TiledNode`
+  background from the same 256 pt wood square the Tiled backgrounds page uses,
+  under a scrim that keeps the list readable over the grain. The tile is
+  re-sized by the layout pass rather than rebuilt, so a rotation adds tiles at
+  the edges instead of sliding the fill.
+- **`Examples/ControlsGallery`, Progress → Slider & Progress** — the page gained
+  a `Slider` driving the bar, so the input control and the read-only one report
+  the same number side by side. The buttons move the thumb through the quiet
+  `setValue(_:notify:)`, which is what stops the change echoing back and setting
+  the bar twice. The page id stays `progress`, so its screenshot reference and
+  its accessibility identifiers did not move. Its slider is built from the atlas
+  — a rope with a ring at either end, held by 48 pt cap insets and stretched
+  between them — while the two on the Panels screen stay colour-drawn, so both
+  initialisers are exercised by a screen that runs.
+- **`Examples/ControlsGallery`, artwork** — the packed atlas grew from nine
+  sprites to fourteen with the button set and the slider pair, and is now
+  1068×328. `GalleryArtSpec` compares each frame's size per axis with a small
+  tolerance rather than as an equal `CGSize`: `SKTexture.size()` multiplies a
+  frame's unit rect back out by the page dimensions, so adding a sprite changes
+  the page width and moves which frames divide it exactly.
+
+### Fixed
+
+- **README test counts** — the package suite is 380, not the 364 the README
+  carried: the seven specs added with `TiledNode`'s atlas-frame support landed
+  after that figure was written and before 0.1.2 was tagged, and nine more come
+  with the textured `Slider`. The example app's count moves 54 → 71 with this
+  wave's specs.
+
 ## [0.1.2] — 2026-08-16
 
 Additive, source-compatible. Seven new nodes — three that display and four that

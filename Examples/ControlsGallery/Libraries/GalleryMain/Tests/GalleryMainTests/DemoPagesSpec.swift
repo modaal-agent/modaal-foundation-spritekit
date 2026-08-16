@@ -59,6 +59,74 @@ final class DemoPagesSpec: QuickSpec {
       }
     } // context("the shared page shell")
 
+    context("the buttons page") {
+      func makeSUT() -> ButtonsScene { ButtonsScene(size: size) }
+
+      it("counts a tap from any of the three buttons") {
+        let sut = makeSUT()
+        let counter = sut.childNode(withName: "buttons.counter") as? ThemedLabel
+        expect(counter?.displayText) == "0 taps"
+
+        button("buttons.states", in: sut)?.action?()
+        expect(counter?.displayText) == "1 tap"
+
+        button("buttons.bounds", in: sut)?.action?()
+        button("buttons.disabled", in: sut)?.action?()
+        expect(counter?.displayText) == "3 taps"
+      }
+
+      it("gives the middle button a hit area larger than its artwork") {
+        // The point of `touchBounds`: 88 pt of picture, a finger-sized target.
+        let sut = makeSUT()
+        let wide = button("buttons.bounds", in: sut)
+        expect(wide?.size) == CGSize(width: 88, height: 88)
+        expect(wide?.touchBounds?.size) == CGSize(width: 140, height: 108)
+
+        // Drawn from the same rect, so the outline cannot drift from the area
+        // it illustrates. `SKShapeNode.frame` is the stroke's bounds, so it
+        // exceeds the path by the 2 pt line width on each side.
+        let outline = wide?.childNode(withName: "buttons.boundsOutline") as? SKShapeNode
+        expect(outline?.frame.size.width).to(beCloseTo(140, within: 4))
+        expect(outline?.frame.size.height).to(beCloseTo(108, within: 4))
+      }
+
+      it("takes the disabled button out of the accessibility tree") {
+        let sut = makeSUT()
+        let target = button("buttons.disabled", in: sut)
+        expect(target?.isAccessibilityElement) == true
+
+        button("buttons.toggle", in: sut)?.action?()
+
+        expect(target?.isEnabled) == false
+        // Stored, not computed — a computed override is never consulted by
+        // SpriteKit's accessibility container.
+        expect(target?.isAccessibilityElement) == false
+
+        button("buttons.toggle", in: sut)?.action?()
+        expect(target?.isAccessibilityElement) == true
+      }
+
+      it("draws a different picture once disabled") {
+        // `Button` keeps its artwork on a private child sprite, so what the
+        // page wired can only be checked by rendering it. That is the
+        // stronger check anyway: a disabled texture assigned but never
+        // reached would pass an assertion about the assignment.
+        let sut = makeSUT()
+        guard let enabled = render(scene: sut, size: size) else {
+          fail("offscreen render failed")
+          return
+        }
+
+        button("buttons.toggle", in: sut)?.action?()
+        guard let disabled = render(scene: sut, size: size) else {
+          fail("offscreen render failed after disabling")
+          return
+        }
+
+        expect(meanChannelDifference(enabled, disabled)).to(beGreaterThan(1))
+      }
+    } // context("the buttons page")
+
     context("the tiled page") {
       func makeSUT() -> TiledBackgroundScene { TiledBackgroundScene(size: size) }
 
@@ -155,6 +223,38 @@ final class DemoPagesSpec: QuickSpec {
         scene.childNode(withName: "progress.bar") as? ProgressBarNode
       }
 
+      func slider(in scene: SKScene) -> Slider? {
+        scene.childNode(withName: "progress.slider") as? Slider
+      }
+
+      it("seeds the bar and the slider from one value") {
+        let sut = makeSUT()
+        expect(slider(in: sut)?.value).to(beCloseTo(0.35))
+        expect(bar(in: sut)?.progress).to(beCloseTo(0.35))
+      }
+
+      it("drives the bar from the slider") {
+        let sut = makeSUT()
+
+        // What a drag and a VoiceOver swipe both reach the bar through.
+        slider(in: sut)?.setValue(0.8, notify: true)
+
+        expect(bar(in: sut)?.progress).to(beCloseTo(0.8))
+        let readout = sut.childNode(withName: "progress.readout") as? ThemedLabel
+        expect(readout?.displayText).to(beginWith("80%"))
+      }
+
+      it("moves the slider from the buttons without echoing back") {
+        let sut = makeSUT()
+
+        button("progress.increment", in: sut)?.action?()
+
+        // The bar moved once, not twice: a notifying `setValue` here would
+        // re-enter `showSliderValue` and set it again.
+        expect(slider(in: sut)?.value).to(beCloseTo(0.45))
+        expect(bar(in: sut)?.progress).to(beCloseTo(0.45))
+      }
+
       it("steps by a tenth in each direction") {
         let sut = makeSUT()
         expect(bar(in: sut)?.progress).to(beCloseTo(0.35))
@@ -188,14 +288,52 @@ final class DemoPagesSpec: QuickSpec {
         expect(readout?.displayText).to(beginWith("100%"))
       }
 
-      it("narrows the bar rather than overflowing a portrait screen") {
+      it("narrows both controls rather than overflowing a portrait screen") {
         let sut = makeSUT()
         expect(bar(in: sut)?.size.width) == 480
+        expect(slider(in: sut)?.size.width) == 480
 
         sut.size = CGSize(width: 390, height: 750)
 
         expect(bar(in: sut)?.size.width) == 342  // 390 less the 48 pt margin
+        expect(slider(in: sut)?.size.width) == 342
         expect(bar(in: sut)?.progress).to(beCloseTo(0.35))
+        expect(slider(in: sut)?.value).to(beCloseTo(0.35))
+      }
+
+      it("builds the slider from the atlas rather than from colours") {
+        // The Panels page still builds colour-drawn sliders, so both of
+        // `Slider`'s initialisers stay exercised by a screen that runs.
+        let sut = makeSUT()
+
+        // The track is composed rather than filled, which is how a rope with
+        // a ring at each end survives being stretched to the screen's width.
+        expect(slider(in: sut)?.children.contains { $0 is NineSliceNode }) == true
+        expect(thumbArt(in: sut)?.texture)
+          === GalleryArt.texture(GalleryArt.sliderThumb)
+      }
+
+      it("moves the thumb artwork to the end of its travel") {
+        // 480 wide less a 44 pt thumb leaves 436 of travel, so full value puts
+        // the artwork's centre at +218 rather than at +240.
+        let sut = makeSUT()
+        expect(thumbArt(in: sut)?.size) == CGSize(width: 44, height: 44)
+
+        slider(in: sut)?.setValue(1)
+
+        expect(thumbArt(in: sut)?.position.x).to(beCloseTo(218))
+      }
+
+      /// The slider's thumb sprite, found by the texture the page gave it —
+      /// `Slider` keeps its layers private, so there is no name to ask for.
+      ///
+      /// `@MainActor` because `GalleryArt.texture` is: a local function does
+      /// not inherit the isolation an `it` closure has.
+      @MainActor
+      func thumbArt(in scene: SKScene) -> SKSpriteNode? {
+        slider(in: scene)?.children
+          .compactMap { $0 as? SKSpriteNode }
+          .first { $0.texture === GalleryArt.texture(GalleryArt.sliderThumb) }
       }
     } // context("the progress page")
 

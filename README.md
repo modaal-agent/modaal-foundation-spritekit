@@ -71,7 +71,8 @@ and trimmed sprites as nodes of their authored size, and its errors name the
 file and the fix. Plus a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
 with persisted volumes and injectable collaborators), and the control slate:
 `Button`, `Slider` and `CheckboxNode` — touch-tracked by identity and registered
-with VoiceOver and UI automation out of the box — `ModalOverlayNode` for the
+with VoiceOver and UI automation out of the box, with `Slider` drawing from
+three colours or from artwork for the same touches, value and publisher — `ModalOverlayNode` for the
 input barrier, dimmer and slide around a caller-composed panel, and
 `TextInputNode`, which holds a real `UITextField` over the scene rather than
 rebuilding a caret and a selection loupe out of sprites. On the display side
@@ -102,7 +103,9 @@ Its artwork is a worked example of the atlas path: the source PNGs sit outside
 every build tree in `Examples/ControlsGallery/Art/Gallery`, and
 [`Scripts/pack-atlases.sh`](Examples/ControlsGallery/Scripts/pack-atlases.sh)
 packs them with [`atlaspack`](https://github.com/modaal-agent/atlaspack) into
-the committed page and name map that `TextureAtlasLoader` reads.
+the committed page and name map that `TextureAtlasLoader` reads. Its sound is
+the matching example for the audio layer: three effects behind one preloaded
+`SoundEffectsPlayer`, played by the pages rather than by the controls.
 
 ## Platforms
 
@@ -146,7 +149,7 @@ Scripts/test.sh
 TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
 ```
 
-364 tests across three suites, plus 54 in the example app's own package
+380 tests across three suites, plus 71 in the example app's own package
 ([`Examples/ControlsGallery/Scripts/test.sh`](Examples/ControlsGallery/Scripts/test.sh),
 which CI runs as a second job). The texture-atlas fixture they read is generated
 by [`Scripts/make-atlas-fixture.py`](Scripts/make-atlas-fixture.py), not

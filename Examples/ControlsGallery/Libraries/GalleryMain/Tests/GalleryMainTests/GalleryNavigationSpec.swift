@@ -52,6 +52,28 @@ final class GalleryNavigationSpec: QuickSpec {
         expect(home?.childNode(withName: "home.emptyHint")).toNot(beNil())
         expect(home?.children.compactMap { $0 as? Button }).to(beEmpty())
       }
+
+      it("covers the whole scene with one tile, at both aspect ratios") {
+        // The point of the tiled background: one 256 pt square covers a
+        // portrait screen and a landscape one, with no second asset and no
+        // choice made at runtime. It is re-sized, never rebuilt, so the pass
+        // stays idempotent and the tile phase does not slide.
+        let (_, skView) = makeSUT(catalog: [makePage(id: "alpha")])
+        guard let home = skView.scene as? HomeScene else {
+          fail("expected HomeScene, got \(String(describing: skView.scene))")
+          return
+        }
+        let background = home.childNode(withName: "home.background") as? TiledNode
+        expect(background?.tileSize) == CGSize(width: 256, height: 256)
+
+        home.size = CGSize(width: 390, height: 844)
+        expect(background?.size) == CGSize(width: 390, height: 844)
+
+        home.size = CGSize(width: 844, height: 390)
+        expect(background?.size) == CGSize(width: 844, height: 390)
+        expect(home.children.compactMap { $0 as? TiledNode }.count).to(
+          equal(1), description: "the pass must re-size the tile, not add another")
+      }
     } // context("home")
 
     context("opening a page") {
