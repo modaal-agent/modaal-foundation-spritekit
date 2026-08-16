@@ -1,11 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.2] — 2026-08-16
 
 Additive, source-compatible. Seven new nodes — three that display and four that
-interact — each demonstrated by a screen in `Examples/ControlsGallery`.
+interact — and `Examples/ControlsGallery`, the app that demonstrates them a
+screen at a time. `TiledNode` also learned to tile an atlas frame, and the
+gallery's own artwork moved into a packed atlas, so the loader is exercised by
+something that runs rather than by unit tests alone.
 
 ### Added
+
+- **`Examples/ControlsGallery`** — an iOS app with one screen per shipped
+  control, built against the working tree by path so a page can demo a control
+  before it is tagged. Its suite pins each screen's rendering with screenshot
+  comparisons against committed reference PNGs, rendered offscreen through
+  `SKRenderer` at a fixed pixel size so they do not depend on which simulator
+  runs them. CI generates, builds and tests it on every push.
 
 - **`CheckboxNode`** (`ModaalSpriteKitSupport`) — `Button`'s touch handling
   carrying a value instead of firing an action. The third state is opt-in with a

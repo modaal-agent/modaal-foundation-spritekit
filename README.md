@@ -118,15 +118,15 @@ Language mode does not propagate through `import` — a Swift 6 consumer can use
 this package regardless — but annotations do, which is why the checking is on
 from the first commit rather than added later.
 
-The checking currently reports **114 warnings**, spread across all three modules
-and their test targets: SpriteKit's main-actor isolation reached from
-synchronous nonisolated code, non-`Sendable` captures, and static properties of
-non-`Sendable` type. It was 88 at `0.1.1`. Every warning added since is in a
-*spec*, where a `QuickSpec` closure builds a node or a view — the same pattern
-`ButtonSpec` and `SliderSpec` carry. `TextInputNodeSpec` accounts for most of
-them, because its harness stands up a `UIWindow`, an `SKView` and a presented
-scene. `Sources/` has added none. Fixing the specs belongs to a Swift 6 pass
-over the whole test suite.
+The checking currently reports **117 warnings** — 43 in `Sources/`, 74 in
+`Tests/` — across all three modules: SpriteKit's main-actor isolation reached
+from synchronous nonisolated code, non-`Sendable` captures, and static
+properties of non-`Sendable` type. It was 88 at `0.1.1`. Every warning added
+since is in a *spec*, where a `QuickSpec` closure builds a node or a view — the
+same pattern `ButtonSpec` and `SliderSpec` carry. `TextInputNodeSpec` accounts
+for most of them, because its harness stands up a `UIWindow`, an `SKView` and a
+presented scene. `Sources/` has added none. Fixing the specs belongs to a
+Swift 6 pass over the whole test suite.
 
 The atlas types (`AtlasFrame`, `AtlasNameMap`, `LoadedAtlas`,
 `TextureAtlasLoader`) are already `Sendable`, because loading is meant to happen
