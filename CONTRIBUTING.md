@@ -118,6 +118,15 @@ Three things that have cost time before:
   target's dependency, but that path breaks the moment the intermediate target
   drops the dependency, and the error names the import rather than the manifest.
 
+One standing rule for new tests:
+
+- **Test doubles never live in a product's `Sources/`, `#if DEBUG`
+  included.** A DEBUG gate keeps a double out of release binaries, not out of
+  the module's API surface or its compile graph. A double one test target
+  uses lives in that test target; a double shared across targets or with
+  consumers ships in a dedicated test-support library product that only test
+  targets link.
+
 ## 7. Releases
 
 - Bare semver tags — `0.1.0`, not `v0.1.0`.
