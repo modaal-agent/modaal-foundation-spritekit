@@ -27,8 +27,24 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "1.0"
 
+  ControlsGalleryUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: ControlsGallery
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
 schemes:
   ControlsGallery:
     build:
       targets:
         ControlsGallery: all
+        ControlsGalleryUITests: [test]
+    test:
+      targets:
+        - ControlsGalleryUITests

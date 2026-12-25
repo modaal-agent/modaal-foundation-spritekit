@@ -94,7 +94,7 @@ Scripts/test.sh
 TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
 ```
 
-Three things that have cost time before:
+What has cost time before:
 
 - **The atlas fixture is generated.** `Tests/ModaalSpriteKitSupportTests/Fixtures`
   is checked in, but it is written by
@@ -117,6 +117,14 @@ Three things that have cost time before:
   declared** on the test target. The import also resolves through another
   target's dependency, but that path breaks the moment the intermediate target
   drops the dependency, and the error names the import rather than the manifest.
+- **The suites run without the accessibility runtime.** iOS loads it into an app
+  when something reads the elements, and never into the package's test host. In a
+  spec, SpriteKit and UIKit report empty accessibility frames, an `SKLabelNode` is
+  no element, a node without a label has none even if it has a `name`, a node
+  keeps an assigned `accessibilityElementsHidden`, and
+  `accessibilityIdentifierBlock` gives no identifier. In an app none of this
+  holds. Test what depends on a reader in the gallery's
+  [UI tests](Examples/ControlsGallery/UITests).
 
 One standing rule for new tests:
 

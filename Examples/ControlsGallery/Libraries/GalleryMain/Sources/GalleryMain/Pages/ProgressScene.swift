@@ -20,8 +20,8 @@ import UIKit
 /// its `animationDuration`. During that run `progress` already reports the new
 /// value, so the readout reads 100% while the fill is still travelling.
 ///
-/// The slider and the bar are this page's only accessibility elements; the
-/// labels are decoration.
+/// VoiceOver reads the same percentage from the slider, the bar and the readout
+/// between them.
 final class ProgressScene: DemoScene {
 
   /// Both textures are horizontal strips with rounded ends, so only the left

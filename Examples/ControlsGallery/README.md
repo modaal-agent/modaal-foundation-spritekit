@@ -48,6 +48,7 @@ device.
 - `Libraries/GalleryMain/` — everything the gallery does: the page catalog,
   the hosting view controller, `HomeScene`, every demo scene, and the test
   suite. Local Swift package, so all of it is testable.
+- `UITests/` — the UI tests of the running app.
 - `Art/Gallery/` — the artist's PNGs, outside every build tree. Nothing reads
   them at build or run time; they are the input to `Scripts/pack-atlases.sh`.
 - `Libraries/GalleryMain/Sources/GalleryMain/Sounds/` — the three `.m4a` files,
@@ -105,9 +106,16 @@ resolves rather than leaving a dropped sound to go unnoticed.
 Scripts/test.sh
 ```
 
-generates the project, builds the app, and runs the `GalleryMain` suite:
-unit specs plus screenshot comparisons against the PNGs committed under
+generates the project, builds the app and runs its UI tests, then runs the
+`GalleryMain` suite: unit specs plus screenshot comparisons against the PNGs
+committed under
 `Libraries/GalleryMain/Tests/GalleryMainTests/ReferenceScreenshots/`.
+
+The UI tests cover what needs iOS to read the elements: a scene that was read is
+freed once it has left the screen, an open panel hides the controls behind it, and
+a heading is found by its identifier and reads as its text. They launch the app
+with `-ChecksLeftScenes YES`, which stops it when a scene is still in memory a
+second after it left, so a scene that is held is reported as a crash of the app.
 
 Screenshots are rendered offscreen at a fixed pixel size with `SKRenderer`,
 so their dimensions do not depend on which simulator runs the suite. The

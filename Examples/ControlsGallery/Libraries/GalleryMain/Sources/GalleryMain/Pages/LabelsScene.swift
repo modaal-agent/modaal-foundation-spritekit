@@ -53,6 +53,10 @@ final class LabelsScene: DemoScene {
     // This one is a heading, so it opts in; `accessibilityLabel` already
     // returns the text.
     heading.isAccessibilityElement = true
+    heading.accessibilityTraits = .header
+    if #available(iOS 17.0, *) {
+      heading.accessibilityIdentifierBlock = { "gallery.labels.heading" }
+    }
 
     wrapped = Self.makeLabel(name: "labels.wrapped")
     wrapped.numberOfLines = 0
