@@ -20,7 +20,12 @@ import UIKit
 /// renders correctly. The cost is that `text`, `fontSize` and `fontColor` no
 /// longer drive the label, which is why this class owns `displayText`,
 /// `pointSize` and `displayColor` instead.
-public final class ThemedLabel: SKLabelNode {
+///
+/// In an `AccessibleSKView`, which `SceneNavigator` presents its scenes in, the
+/// label reads as text the way a `UILabel` does. The caller supplies an
+/// `accessibilityIdentifier` for a label a UI test has to find, such as a
+/// score.
+public final class ThemedLabel: SKLabelNode, UIAccessibilityIdentification {
 
   /// The label's text. Assigning re-renders.
   public var displayText: String {
@@ -65,6 +70,7 @@ public final class ThemedLabel: SKLabelNode {
 
     horizontalAlignmentMode = .center
     verticalAlignmentMode = .center
+    accessibilityTraits = .staticText
     render()
   }
 
@@ -73,9 +79,32 @@ public final class ThemedLabel: SKLabelNode {
     fatalError("init(coder:) has not been implemented")
   }
 
+  // MARK: - Accessibility
+  //
+  // `SKLabelNode` answers these from `text`, which stays empty here.
+
+  /// `true` while there is text to read. Assign `false` for text that is only
+  /// decoration.
+  public override var isAccessibilityElement: Bool {
+    get { assignedIsAccessibilityElement ?? !displayText.isEmpty }
+    set { assignedIsAccessibilityElement = newValue }
+  }
+
+  /// Defaults to the text.
+  public override var accessibilityLabel: String? {
+    get { super.accessibilityLabel ?? displayText }
+    set { super.accessibilityLabel = newValue }
+  }
+
+  /// Stable handle for UI automation. `SKNode` does not adopt
+  /// `UIAccessibilityIdentification`, so without this property a label can only
+  /// be addressed by its text.
+  public var accessibilityIdentifier: String?
+
   // MARK: - Private
 
   private let baseFont: UIFont
+  private var assignedIsAccessibilityElement: Bool?
 
   private func render() {
     attributedText = NSAttributedString(

@@ -197,9 +197,11 @@ final class SliderSpec: QuickSpec {
 
         sut.isEnabled = false
         expect(sut.isAccessibilityElement) == false
+        expect(sut.accessibilityElementsHidden) == true
 
         sut.isEnabled = true
         expect(sut.isAccessibilityElement) == true
+        expect(sut.accessibilityElementsHidden) == false
       }
     } // context("disabled")
 

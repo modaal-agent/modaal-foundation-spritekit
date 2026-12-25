@@ -380,6 +380,13 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
     set { super.accessibilityFrame = newValue }
   }
 
+  /// `true` while the slider is disabled, so a label inside goes with it. See
+  /// `Button`.
+  public override var accessibilityElementsHidden: Bool {
+    get { state == .disabled || super.accessibilityElementsHidden }
+    set { super.accessibilityElementsHidden = newValue }
+  }
+
   /// Read out as a rounded percentage rather than as the raw `0...1` value, so
   /// VoiceOver announces "35%" instead of "0.35".
   public override var accessibilityValue: String? {

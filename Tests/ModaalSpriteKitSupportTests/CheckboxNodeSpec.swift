@@ -221,9 +221,11 @@ final class CheckboxNodeSpec: QuickSpec {
 
         sut.isEnabled = false
         expect(sut.isAccessibilityElement) == false
+        expect(sut.accessibilityElementsHidden) == true
 
         sut.isEnabled = true
         expect(sut.isAccessibilityElement) == true
+        expect(sut.accessibilityElementsHidden) == false
       }
       it("keeps its state and its artwork") {
         // A disabled control still shows the player what the setting is.

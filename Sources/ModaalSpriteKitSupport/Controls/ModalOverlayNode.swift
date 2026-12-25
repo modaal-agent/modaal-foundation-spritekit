@@ -17,10 +17,11 @@ import UIKit
 /// - **Slides the panel in and out.** The panel starts at
 ///   `hiddenPanelPosition`, below the cover, and moves to this node's origin;
 ///   `dismiss` reverses the move.
-/// - **Posts `.layoutChanged` on both edges.** iOS caches the accessibility
-///   element list. Without a post when the panel appears and another once it is
-///   gone, VoiceOver keeps offering the elements it collected before and focus
-///   lands on a button behind the panel.
+/// - **Keeps VoiceOver on the panel.** The node sets
+///   `accessibilityViewIsModal`, so an `AccessibleSKView` lists the panel's
+///   elements and nothing behind them, and it posts `.layoutChanged` when the
+///   panel appears and again once it is gone, so VoiceOver looks at the list
+///   both times.
 ///
 /// The panel's *contents* are the caller's. A title with two buttons is a
 /// `NineSliceNode`, a `ThemedLabel` and two `Button`s composed at the call site
@@ -31,12 +32,8 @@ import UIKit
 /// should be centred: `overlay.position = CGPoint(x: scene.frame.midX, y:
 /// scene.frame.midY)` covers a scene at either anchor point.
 ///
-/// The node sets `accessibilityViewIsModal`. Whether SpriteKit's accessibility
-/// container honours it on a device is unverified — it was not established in
-/// the change that added this node, and a simulator unit test cannot answer it.
-/// The `.layoutChanged` posts are verified and are what makes VoiceOver
-/// re-collect its elements. A game that needs guaranteed containment should
-/// also hide or remove the layer behind the modal.
+/// A plain `SKView` does not honour `accessibilityViewIsModal`. A scene hosted in
+/// one has to hide the layer behind the modal itself.
 public final class ModalOverlayNode: SKNode {
 
   /// Posts an accessibility notification.
@@ -114,8 +111,6 @@ public final class ModalOverlayNode: SKNode {
       panel.zPosition = 1
       addChild(panel)
 
-      // Set whether or not SpriteKit's accessibility container honours it,
-      // which is unverified — see the class note.
       accessibilityViewIsModal = true
 
       barrier.onTouchEnded = { [weak self] location in

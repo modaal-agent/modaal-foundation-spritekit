@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file for details.
 
 @testable import ModaalSpriteKitSupport
+import ModaalSpriteKitUtils
 import Nimble
 import Quick
 import SpriteKit
@@ -128,6 +129,36 @@ final class ModalOverlayNodeSpec: QuickSpec {
         sut.present(in: parent, animated: false)
 
         expect(recorder.notifications) == [.layoutChanged]
+      }
+      it("leaves only the panel's elements in an AccessibleSKView") {
+        let view = AccessibleSKView(frame: CGRect(origin: .zero, size: coverSize))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: coverSize))
+        window.addSubview(view)
+        window.isHidden = false
+        let scene = SKScene(size: coverSize)
+        scene.scaleMode = .resizeFill
+        view.presentScene(scene)
+        @MainActor
+        func labels() -> [String?] {
+          (view.accessibilityElements ?? []).map { ($0 as? NSObject)?.accessibilityLabel }
+        }
+
+        let play = Button(texture: nil, size: CGSize(width: 100, height: 50))
+        play.accessibilityLabel = "Play"
+        scene.addChild(play)
+        let close = Button(texture: nil, size: CGSize(width: 100, height: 50))
+        close.accessibilityLabel = "Close"
+        let panel = SKNode()
+        panel.addChild(close)
+        let sut = makeSUT(panel: panel)
+        expect(labels()) == ["Play"]
+
+        sut.present(in: scene, animated: false)
+        expect(labels()) == ["Close"]
+
+        sut.dismiss(animated: false)
+        expect(labels()) == ["Play"]
+        _ = window
       }
     } // context("present")
 

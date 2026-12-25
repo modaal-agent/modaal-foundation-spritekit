@@ -148,6 +148,17 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
     set { super.accessibilityFrame = newValue }
   }
 
+  /// `true` while the button is disabled, so its title goes with it: a title is
+  /// text in its own right, and VoiceOver would find it where the button was.
+  ///
+  /// Overridden, because an assigned value does not last. Once something reads
+  /// the elements, SpriteKit answers this property for a node: `true` when the
+  /// node is hidden or at alpha 0, whatever was assigned.
+  public override var accessibilityElementsHidden: Bool {
+    get { state == .disabled || super.accessibilityElementsHidden }
+    set { super.accessibilityElementsHidden = newValue }
+  }
+
   // MARK: - Touches
 
   public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
