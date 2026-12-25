@@ -92,6 +92,14 @@ final class RecordingScene: BaseScene {
 
 // MARK: - Helpers
 
+/// Records the accessibility notifications a subject posts.
+final class PostRecorder {
+  private(set) var notifications = [UIAccessibility.Notification]()
+  func record(_ notification: UIAccessibility.Notification) {
+    notifications.append(notification)
+  }
+}
+
 enum TestHost {
   /// A window-backed `SKView`, sized so presented scenes actually move to a
   /// view. A detached view never drives the scene lifecycle.
