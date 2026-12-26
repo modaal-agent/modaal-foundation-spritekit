@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.1.4] — 2026-12-26
+
+Additive and source-compatible. VoiceOver and UI tests find the controls of a
+SpriteKit scene, and a scene they have read is freed when it leaves the screen.
+
+### Upgrading
+
+An app that presents its scenes through `SceneNavigator` gets this with the
+update. One with a view controller of its own creates an `AccessibleSKView` where
+it created an `SKView`. In either:
+
+- **Remove a line that made the whole view one accessibility element** to keep its
+  scenes from being held. With it the controls stay hidden.
+- **Hand iOS a node's stand-in instead of the node.** `node.accessibilityStandIn`
+  is the argument of a notification and the target of a custom rotor's result, it
+  is what `UIAccessibility.focusedElement(using:)` returns, and
+  `accessibilityElementIsFocused()` is a question for it.
+- **Make a node an accessibility element if a UI test found it by its `name`.** A
+  plain `SKView` lists every node, and SpriteKit reads the name of one that has no
+  label. Only elements are listed now; give the node an identifier to find it by.
+
+### Added
+
+- **`AccessibleSKView`** (`ModaalSpriteKitUtils`) — an `SKView` that lists its
+  scene's accessibility elements in reading order, through stand-ins that hold
+  their node weakly. It leaves out what is hidden and what lies inside a control,
+  keeps to the `accessibilityElements` a node or the scene was given, lists only
+  the panel while a modal node is up, includes the view's own subviews such as a
+  text field, and from iOS 18 finds the element drawn on top under a finger.
+- **`SKNode.accessibilityStandIn`** (`ModaalSpriteKitUtils`) — the element to pass
+  with a notification that moves VoiceOver to a control.
+- **`ThemedLabel` reads as its text** (`ModaalSpriteKitSupport`) — an element
+  with the `.staticText` trait and an `accessibilityIdentifier`. `SKLabelNode`
+  reads `text`, which this class leaves empty, so its labels had no name.
+- **`SceneNavigator` posts `.screenChanged`** (`ModaalSpriteKitRIBs`) — when a
+  presentation has replaced a scene, right before its completion, so VoiceOver
+  moves on to the new one.
+- **`Examples/ControlsGallery`, UI tests** — three tests in which iOS reads the
+  running app's elements. The two about scenes and panels fail with a plain
+  `SKView`.
+
+### Fixed
+
+- **A scene that VoiceOver or a UI test had read stayed in memory** after the next
+  one was presented, on iOS 26 and 27. iOS keeps a strong reference to each object
+  a view hands it until the elements are read again, and a plain `SKView` hands it
+  the scene. In a Debug build of an app on CombineRIBs the leak detector then
+  stopped the app a second after the scene's RIB had detached.
+- **`ModalOverlayNode` hides what is behind its panel from VoiceOver** in an
+  `AccessibleSKView`. A plain `SKView` does not honour
+  `accessibilityViewIsModal`, which the 0.1.2 documentation left open.
+- **A disabled `Button`, `Slider` or `CheckboxNode` takes its title with it.** The
+  control left the accessibility tree and the label inside it stayed.
+- **A `TextureFilledLabelNode` with a `name` reads as its text.** In an app it read
+  as the name.
+
 ## [0.1.3] — 2026-08-16
 
 Additive and source-compatible: every 0.1.2 call site compiles unchanged.

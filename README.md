@@ -58,7 +58,9 @@ the CHANGELOG.
 
 **`ModaalSpriteKitUtils`** — arithmetic operators on `CGSize`, `CGPoint`,
 `CGVector` and `CGRect` (including `UnitPoint` multiplication, so layout reads as
-fractions of a reference size); breadth-first node search by name; a shared
+fractions of a reference size); breadth-first node search by name;
+`AccessibleSKView`, the `SKView` that lists a scene's controls for VoiceOver and
+UI tests, and that leaves no scene in memory after they have read it; a shared
 offscreen renderer for flattening a node subtree into a texture, with
 texture cropping and pixel-snapping helpers; `SKNode.screenRect(of:)`, the
 node-to-screen conversion an `accessibilityFrame` needs; and twenty-five easing
@@ -87,7 +89,8 @@ back to Times New Roman.
 
 **`ModaalSpriteKitRIBs`** — `BaseScene` with a lifecycle publisher and
 safe-area-aware layout; `SceneNavigator`, the `UIViewController` that owns the
-`SKView`, behind the `SceneNavigable` protocol routers actually depend on;
+`SKView` and tells VoiceOver when the scene changed, behind the `SceneNavigable`
+protocol routers actually depend on;
 `SceneRouting` / `NodeRouting` for the two RIB shapes; and the `Router`
 operations for attaching a child RIB as a scene or as a node in the right order.
 
@@ -96,7 +99,8 @@ operations for attaching a child RIB as a scene or as a node in the right order.
 [`Examples/ControlsGallery`](Examples/ControlsGallery) is an iOS app with one
 demo screen per shipped control, built against the working tree by path. Its
 test suite pins each screen's rendering with screenshot comparisons against
-committed reference PNGs; CI generates, builds and tests it on every push. See
+committed reference PNGs, and its UI tests read the running app's elements; CI
+generates, builds and tests it on every push. See
 [its README](Examples/ControlsGallery/README.md) for running and re-recording.
 
 Its artwork is a worked example of the atlas path: the source PNGs sit outside
@@ -149,7 +153,8 @@ Scripts/test.sh
 TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
 ```
 
-380 tests across three suites, plus 71 in the example app's own package
+439 tests across three suites, plus 71 in the example app's own package and three
+UI tests of the running app
 ([`Examples/ControlsGallery/Scripts/test.sh`](Examples/ControlsGallery/Scripts/test.sh),
 which CI runs as a second job). The texture-atlas fixture they read is generated
 by [`Scripts/make-atlas-fixture.py`](Scripts/make-atlas-fixture.py), not
