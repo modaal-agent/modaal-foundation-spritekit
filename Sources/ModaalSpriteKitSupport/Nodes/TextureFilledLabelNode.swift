@@ -82,11 +82,15 @@ public final class TextureFilledLabelNode: SKNode {
   /// Defaults to the text, so a caller that opts this node into the
   /// accessibility tree does not have to repeat the string it already passed.
   public override var accessibilityLabel: String? {
-    get { super.accessibilityLabel ?? text }
-    set { super.accessibilityLabel = newValue }
+    get { assignedAccessibilityLabel ?? text }
+    set { assignedAccessibilityLabel = newValue }
   }
 
   // MARK: - Private
+
+  /// Kept here rather than in `super`, which answers with the node's `name` when
+  /// it was assigned no label. SpriteKit does so once iOS reads the elements.
+  private var assignedAccessibilityLabel: String?
 
   private let crop = SKCropNode()
 

@@ -6,6 +6,23 @@ import UIKit
 
 public extension SKNode {
 
+  /// The element an `AccessibleSKView` lists for this node. `nil` while the node
+  /// is in no scene that such a view presents.
+  ///
+  /// iOS knows this element, not the node, so use it wherever iOS takes or gives
+  /// one: as the argument of a notification, as the target of a custom rotor's
+  /// result, to compare with `UIAccessibility.focusedElement(using:)`, and to ask
+  /// for `accessibilityElementIsFocused()`.
+  ///
+  /// ```swift
+  /// UIAccessibility.post(
+  ///   notification: .layoutChanged,
+  ///   argument: retryButton.accessibilityStandIn)
+  /// ```
+  var accessibilityStandIn: UIAccessibilityElement? {
+    (scene?.view as? AccessibleSKView)?.accessibilityElement(for: self)
+  }
+
   /// A rect in this node's coordinates, converted to screen coordinates.
   ///
   /// This is what `accessibilityFrame` wants, and getting there is three

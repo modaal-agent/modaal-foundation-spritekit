@@ -213,8 +213,11 @@ is a small glyph that needs a finger-sized target.
 The button registers itself with VoiceOver and UI automation: it is an
 accessibility element with the `.button` trait, its `accessibilityFrame` is the
 touch area converted to screen coordinates on every read, and disabling it
-removes it from the accessibility tree (and posts `.layoutChanged`, because the
-element list is cached). Supply the two things only the caller knows:
+removes it and the title inside it from the accessibility tree (and posts
+`.layoutChanged`, because the element list is cached). Present the scene in an
+[`AccessibleSKView`](ModaalSpriteKitUtils.md#accessibleskview), which lists the
+button once, without its title beside it. Supply the two things only the caller
+knows:
 `accessibilityLabel` — the localized name VoiceOver reads — and
 `accessibilityIdentifier` — the stable automation handle that survives copy
 edits and localization.
@@ -515,7 +518,7 @@ which is what `SKLabelNode` reports for a label with no glyphs.
 
 `isAccessibilityElement` stays `false`, as for decorative art. A caller using
 one as a heading sets it to `true` and gets the text read out, because
-`accessibilityLabel` defaults to it.
+`accessibilityLabel` defaults to it, also for a node that has a `name`.
 
 Gallery: `Examples/ControlsGallery`, Labels screen.
 
@@ -600,10 +603,10 @@ drawn in `dimColor`.
 `present` posts `.layoutChanged` and `dismiss` posts it again once the overlay
 has left the tree; `onDismissed` runs after the removal, so a caller that
 rebuilds its scene from that callback is not doing it while the overlay is still
-a child. iOS caches the accessibility element list: without those posts it keeps
-offering the elements collected before the panel appeared, and VoiceOver focus
-lands on a button behind the panel. The poster is injected so a test can pin
-edge-only posting without observing the real notification.
+a child. Without those posts VoiceOver keeps offering the elements it collected
+before the panel appeared, and its focus lands on a button behind the panel. The
+poster is injected so a test can pin edge-only posting without observing the real
+notification.
 
 Set `coverSize` and the node's `position` from the scene's layout pass: the
 cover is centred on the node's origin, so `overlay.position = CGPoint(x:
@@ -611,12 +614,11 @@ scene.frame.midX, y: scene.frame.midY)` covers a scene at either anchor point.
 A cover sized once at init no longer matches the scene after a rotation, and the
 uncovered strip passes touches to the nodes behind it.
 
-**Not verified**: the node sets `accessibilityViewIsModal`, but whether
-SpriteKit's accessibility container honours it on a device was not established
-in the change that added this, and a simulator unit test cannot answer it. The
-`.layoutChanged` posts are verified and are what makes VoiceOver re-collect its
-elements. A game needing guaranteed containment should also hide the layer
-behind the modal.
+The node sets `accessibilityViewIsModal`. An
+[`AccessibleSKView`](ModaalSpriteKitUtils.md#accessibleskview) then lists the
+panel's elements and nothing behind them. A plain `SKView` does not honour the
+property and goes on listing every node of the scene, so a game hosted in one has
+to hide the layer behind the modal itself.
 
 The alert *content* is not shipped. A title with two buttons is a
 `NineSliceNode`, a `ThemedLabel` and two `Button`s composed at the call site —
@@ -744,10 +746,11 @@ bundle holds no file with a matching extension.
 ### `ThemedLabel`
 
 ```swift
-public final class ThemedLabel: SKLabelNode {
+public final class ThemedLabel: SKLabelNode, UIAccessibilityIdentification {
   public var displayText: String
   public var pointSize: CGFloat
   public var displayColor: UIColor
+  public var accessibilityIdentifier: String?
 
   public init(_ text: String = "", font: UIFont, color: UIColor)
 }
@@ -764,6 +767,12 @@ The cost of that mechanism: the inherited `text`, `fontSize` and `fontColor`
 are **inert** on this class — assigning them silently does nothing, because the
 label draws from the attributes. Use `displayText`, `pointSize` and
 `displayColor`, which re-render on assignment.
+
+The label is an accessibility element with the `.staticText` trait that reads as
+`displayText`; an empty one is left out. Set `accessibilityLabel` to have
+something else read, `accessibilityIdentifier` for a label a UI test has to find,
+such as a score, and `isAccessibilityElement = false` for text that is only
+decoration.
 
 Gallery: `Examples/ControlsGallery` uses it for every piece of text it draws —
 each screen's title, the captions, and the readouts its controls publish into.

@@ -109,6 +109,8 @@ let package = Package(
       name: "ModaalSpriteKitRIBsTests",
       dependencies: [
         .target(name: "ModaalSpriteKitRIBs"),
+        // Imported directly by the navigator's specs.
+        .target(name: "ModaalSpriteKitUtils"),
         .product(name: "Nimble", package: "Nimble"),
         .product(name: "Quick", package: "Quick"),
       ],

@@ -3,6 +3,7 @@
 
 import Combine
 import Foundation
+import ModaalSpriteKitUtils
 import SpriteKit
 import UIKit
 
@@ -17,7 +18,10 @@ import UIKit
 open class SceneNavigator: UIViewController, SceneNavigable {
 
   /// The view scenes are presented in — this controller's own view.
-  public lazy var skView: SKView = SKView()
+  ///
+  /// An `AccessibleSKView`, so VoiceOver and UI tests find the presented
+  /// scene's controls, and a scene they have read is freed once it has left.
+  public lazy var skView: SKView = AccessibleSKView()
 
   public init() {
     super.init(nibName: nil, bundle: nil)
@@ -58,6 +62,12 @@ open class SceneNavigator: UIViewController, SceneNavigable {
   /// at the start of the transition rather than at its end, which tears the
   /// outgoing RIB down while the transition is still rendering it. Subclass
   /// `BaseScene` for every scene to stay on the first path.
+  ///
+  /// `.screenChanged` is posted whenever a scene was replaced, right before
+  /// `completion`, so that a notification posted in `completion`, such as one
+  /// that moves VoiceOver to a certain control, comes after it. UIKit does this
+  /// for a view controller; for a scene nothing else does, and VoiceOver would
+  /// stay on an element of the scene that left.
   public func presentScene(
     _ scene: SceneControllable,
     transition: SKTransition?,
@@ -65,13 +75,16 @@ open class SceneNavigator: UIViewController, SceneNavigable {
       let incoming = scene.skScene
 
       guard let outgoing = skView.scene as? BaseScene else {
-        present(incoming, transition: skView.scene == nil ? nil : transition)
+        let replacesScene = skView.scene != nil
+        present(incoming, transition: replacesScene ? transition : nil)
+        if replacesScene { postAccessibilityNotification(.screenChanged) }
         completion?()
         return
       }
 
-      if let completion {
-        awaitDeparture(of: outgoing, then: completion)
+      awaitDeparture(of: outgoing) { [weak self] in
+        self?.postAccessibilityNotification(.screenChanged)
+        completion?()
       }
 
       present(incoming, transition: transition)
@@ -97,6 +110,14 @@ open class SceneNavigator: UIViewController, SceneNavigable {
     skView.showsFPS = show
     skView.showsNodeCount = show
     skView.showsDrawCount = show
+  }
+
+  // MARK: - Internal seams
+
+  /// Where the `.screenChanged` posts go. Internal so the spec can pin when
+  /// they are made; not part of the public API.
+  var postAccessibilityNotification: (UIAccessibility.Notification) -> Void = {
+    UIAccessibility.post(notification: $0, argument: nil)
   }
 
   // MARK: - Private

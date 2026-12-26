@@ -137,6 +137,13 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
     set { super.accessibilityFrame = newValue }
   }
 
+  /// `true` while the box is disabled, so a label inside goes with it. See
+  /// `Button`.
+  public override var accessibilityElementsHidden: Bool {
+    get { !isEnabled || super.accessibilityElementsHidden }
+    set { super.accessibilityElementsHidden = newValue }
+  }
+
   public override var accessibilityValue: String? {
     get {
       switch state {

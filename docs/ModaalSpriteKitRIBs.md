@@ -94,6 +94,20 @@ view** — after the transition finishes, not when it starts. Detach the outgoin
 RIB there and nowhere else: detaching before the transition ends tears down the
 scene mid-animation, and the transition renders the teardown.
 
+**`SceneNavigator` hosts its scenes in an
+[`AccessibleSKView`](ModaalSpriteKitUtils.md#accessibleskview)**, so VoiceOver and
+UI tests find the presented scene's controls. Host one in a container of your
+own, too. A plain `SKView` leaves iOS holding a scene that was read after its RIB
+has detached, and CombineRIBs' leak detector, which expects the scene to be gone
+a second after its interactor, stops a Debug build.
+
+When a scene was replaced, `SceneNavigator` posts `.screenChanged` right before
+the completion, so VoiceOver moves on to the new scene. To have it go to a certain
+control there, post another in the completion with the control's
+`accessibilityStandIn`. When the outgoing scene is no `BaseScene`, both happen as
+the transition starts. Post `.layoutChanged` yourself when a node RIB's controls
+appear in a scene or leave it; `ModalOverlayNode` does that for its panel.
+
 Protocol requirements cannot carry default arguments, so the common call shapes
 are declared as separate arities in an extension (`presentScene(_:)`,
 `presentScene(_:transition:)`, `presentNode(_:in:position:)`,

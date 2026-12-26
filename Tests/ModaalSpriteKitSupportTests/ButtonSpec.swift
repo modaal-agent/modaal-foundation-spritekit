@@ -208,6 +208,19 @@ final class ButtonSpec: QuickSpec {
         sut.isEnabled = true
         expect(sut.isAccessibilityElement) == true
       }
+      it("takes its title with it") {
+        // A title is text in its own right. Left behind, it would be read out
+        // where the button was.
+        let sut = makeSUT()
+        sut.addChild(ThemedLabel("Play", font: .systemFont(ofSize: 17), color: .white))
+        expect(sut.accessibilityElementsHidden) == false
+
+        sut.isEnabled = false
+        expect(sut.accessibilityElementsHidden) == true
+
+        sut.isEnabled = true
+        expect(sut.accessibilityElementsHidden) == false
+      }
     } // context("disabled")
 
     context("touchBounds") {

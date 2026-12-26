@@ -142,6 +142,9 @@ final class TextureFilledLabelNodeSpec: QuickSpec {
         let sut = makeSUT(text: "1/3")
         sut.accessibilityLabel = "Chapter one of three"
         expect(sut.accessibilityLabel) == "Chapter one of three"
+
+        sut.accessibilityLabel = nil
+        expect(sut.accessibilityLabel) == "1/3"
       }
     } // context("accessibility")
   }

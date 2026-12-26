@@ -2,17 +2,25 @@
 // Licensed under the MIT License. See LICENSE file for details.
 
 import ModaalSpriteKitSupport
+import ModaalSpriteKitUtils
 import SpriteKit
 import UIKit
 
 /// The gallery's only view controller: owns the `SKView`, presents
 /// `HomeScene`, and swaps demo scenes in and out as pages open and close.
 ///
+/// The view is an `AccessibleSKView`, so VoiceOver and a UI test find the
+/// pages' controls, and a scene they have read is freed when its page closes.
+///
 /// The app target instantiates this and nothing else — everything the gallery
 /// does lives in this package, where the test suite can reach it.
 public final class GalleryRootViewController: UIViewController {
 
   private let catalog: [GalleryPage]
+
+  /// Whether to stop the app when a scene that has left the screen is still in
+  /// memory a second later. The UI tests launch with `-ChecksLeftScenes YES`.
+  private let checksLeftScenes = UserDefaults.standard.bool(forKey: "ChecksLeftScenes")
 
   public convenience init() {
     self.init(catalog: GalleryCatalog.pages)
@@ -29,7 +37,7 @@ public final class GalleryRootViewController: UIViewController {
   }
 
   public override func loadView() {
-    view = SKView()
+    view = AccessibleSKView()
   }
 
   public override func viewDidLoad() {
@@ -48,7 +56,7 @@ public final class GalleryRootViewController: UIViewController {
       catalog: catalog) { [weak self] page in
         self?.show(page)
       }
-    skView.presentScene(scene)
+    present(scene)
   }
 
   func show(_ page: GalleryPage) {
@@ -58,6 +66,15 @@ public final class GalleryRootViewController: UIViewController {
     // it — so this is where a page gets its way back rather than each page
     // having to be handed one.
     (scene as? DemoScene)?.onBack = { [weak self] in self?.showHome() }
+    present(scene)
+  }
+
+  private func present(_ scene: SKScene) {
+    if checksLeftScenes, let leaving = skView.scene {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak leaving] in
+        assert(leaving == nil, "\(leaving!) is still in memory a second after it left the screen")
+      }
+    }
     skView.presentScene(scene)
   }
 }

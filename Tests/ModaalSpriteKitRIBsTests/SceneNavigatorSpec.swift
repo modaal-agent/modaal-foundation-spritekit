@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file for details.
 
 @testable import ModaalSpriteKitRIBs
+import ModaalSpriteKitUtils
 import Nimble
 import Quick
 import SpriteKit
@@ -14,6 +15,14 @@ final class SceneNavigatorSpec: QuickSpec {
         let (navigator, window) = TestHost.makeNavigator()
 
         expect(navigator.view) === navigator.skView
+        _ = window
+      }
+      it("lists the scene's elements itself") {
+        // A plain `SKView` hands iOS the scene, which iOS then keeps in memory
+        // after the next one is presented.
+        let (navigator, window) = TestHost.makeNavigator()
+
+        expect(navigator.skView).to(beAKindOf(AccessibleSKView.self))
         _ = window
       }
     } // context("view")
@@ -116,6 +125,84 @@ final class SceneNavigatorSpec: QuickSpec {
         _ = window
       }
     } // context("presentScene")
+
+    context("VoiceOver") {
+      /// A navigator that has presented one scene, and what it posts from then
+      /// on.
+      @MainActor
+      func makePresented(_ scene: SKScene) -> (SceneNavigator, UIWindow, PostRecorder) {
+        let (navigator, window) = TestHost.makeNavigator()
+        let recorder = PostRecorder()
+        navigator.postAccessibilityNotification = { recorder.record($0) }
+        if let scene = scene as? RecordingScene {
+          navigator.presentScene(scene)
+        } else {
+          navigator.skView.presentScene(scene)
+        }
+        return (navigator, window, recorder)
+      }
+
+      it("is told that the screen changed, once the outgoing scene has left") {
+        // Before the completion: a notification the caller posts there, with the
+        // control VoiceOver is to go to, has to be the later one.
+        let outgoing = RecordingScene(size: CGSize(width: 320, height: 480))
+        let (navigator, window, recorder) = makePresented(outgoing)
+        var postsAtCompletion: Int?
+
+        navigator.presentScene(
+          RecordingScene(size: navigator.view.bounds.size),
+          transition: SKTransition.fade(withDuration: 60),
+          completion: { postsAtCompletion = recorder.notifications.count })
+        expect(recorder.notifications).to(beEmpty())
+
+        outgoing.willMove(from: navigator.skView)
+
+        expect(postsAtCompletion) == 1
+        expect(recorder.notifications) == [.screenChanged]
+        _ = window
+      }
+      it("is told without a completion, too") {
+        let (navigator, window, recorder) = makePresented(
+          RecordingScene(size: CGSize(width: 320, height: 480)))
+
+        navigator.presentScene(RecordingScene(size: navigator.view.bounds.size))
+
+        expect(recorder.notifications) == [.screenChanged]
+        _ = window
+      }
+      it("is told when a plain SKScene is replaced") {
+        let (navigator, window, recorder) = makePresented(
+          SKScene(size: CGSize(width: 320, height: 480)))
+
+        navigator.presentScene(RecordingScene(size: navigator.view.bounds.size))
+
+        expect(recorder.notifications) == [.screenChanged]
+        _ = window
+      }
+      it("is told at the start of the transition that replaces a plain SKScene") {
+        // Nothing says when such a scene has left, so the completion does not
+        // wait for that either.
+        let (navigator, window, recorder) = makePresented(
+          SKScene(size: CGSize(width: 320, height: 480)))
+        var postsAtCompletion: Int?
+
+        navigator.presentScene(
+          RecordingScene(size: navigator.view.bounds.size),
+          transition: SKTransition.fade(withDuration: 60),
+          completion: { postsAtCompletion = recorder.notifications.count })
+
+        expect(postsAtCompletion) == 1
+        expect(recorder.notifications) == [.screenChanged]
+        _ = window
+      }
+      it("is not told about the first scene, which replaces nothing") {
+        let (_, window, recorder) = makePresented(
+          RecordingScene(size: CGSize(width: 320, height: 480)))
+
+        expect(recorder.notifications).to(beEmpty())
+        _ = window
+      }
+    } // context("VoiceOver")
 
     context("safe area") {
       it("hands the incoming scene the insets before its first layout") {

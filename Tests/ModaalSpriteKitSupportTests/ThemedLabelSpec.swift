@@ -180,6 +180,50 @@ final class ThemedLabelSpec: QuickSpec {
       }
     } // context("multiline and truncation")
 
+    context("accessibility") {
+      // `SKLabelNode` answers these from `text`, which this class leaves empty.
+      @MainActor
+      func makeSUT(_ text: String = "Score: 12") -> ThemedLabel {
+        ThemedLabel(text, font: .systemFont(ofSize: 17), color: .white)
+      }
+
+      it("reads as the text it shows") {
+        let sut = makeSUT()
+
+        expect(sut.isAccessibilityElement) == true
+        expect(sut.accessibilityTraits) == .staticText
+        expect(sut.accessibilityLabel) == "Score: 12"
+
+        sut.displayText = "Score: 13"
+        expect(sut.accessibilityLabel) == "Score: 13"
+      }
+      it("is no element while it shows nothing") {
+        let sut = makeSUT("")
+        expect(sut.isAccessibilityElement) == false
+
+        sut.displayText = "Ready"
+        expect(sut.isAccessibilityElement) == true
+      }
+      it("lets the caller say something else") {
+        let sut = makeSUT("1/3")
+        sut.accessibilityLabel = "Chapter one of three"
+        expect(sut.accessibilityLabel) == "Chapter one of three"
+      }
+      it("stays out of the list when the caller calls it decoration") {
+        let sut = makeSUT()
+        sut.isAccessibilityElement = false
+
+        sut.displayText = "Score: 13"
+
+        expect(sut.isAccessibilityElement) == false
+      }
+      it("carries an automation identifier") {
+        let sut = makeSUT()
+        sut.accessibilityIdentifier = "game.score"
+        expect(sut.accessibilityIdentifier) == "game.score"
+      }
+    } // context("accessibility")
+
     context("the inherited properties") {
       it("fontColor does not reach the drawn text — displayColor does") {
         // The label draws from `attributedText`, so `fontColor` is inert.
