@@ -393,10 +393,11 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
   }
 
   /// Read out as a rounded percentage rather than as the raw `0...1` value, so
-  /// VoiceOver announces "35%" instead of "0.35".
+  /// VoiceOver announces "35%" instead of "0.35". An app with a unit of its own
+  /// assigns its text on each change.
   public override var accessibilityValue: String? {
-    get { "\(Int((value * 100).rounded()))%" }
-    set { super.accessibilityValue = newValue }
+    get { assignedAccessibilityValue ?? "\(Int((value * 100).rounded()))%" }
+    set { assignedAccessibilityValue = newValue }
   }
 
   public override func accessibilityIncrement() {
@@ -468,6 +469,7 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
   private let chrome: Chrome
   private let changeSubject = PassthroughSubject<CGFloat, Never>()
   private let touchArea = TouchAreaNode()
+  private var assignedAccessibilityValue: String?
   private var trackHeight: CGFloat
   private var thumbSize: CGSize
   private var trackedTouch: UITouch?

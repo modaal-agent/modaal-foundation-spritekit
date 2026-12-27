@@ -457,6 +457,46 @@ final class AccessibleSKViewSpec: QuickSpec {
         expectFrame(of: element, near: CGRect(x: 170, y: 220, width: 60, height: 40))
         _ = window
       }
+      it("says what its node's class says, and not what was assigned before") {
+        // UIKit answers an attributed text with the one that was assigned, and
+        // VoiceOver takes the attributed text before the plain one.
+        let (scene, view, window) = makePresentedScene()
+        let node = SpokenNode(color: .red, size: CGSize(width: 60, height: 40))
+        node.accessibilityLabel = "Swipe with 2 fingers"
+        node.accessibilityValue = "0 of 2"
+        node.accessibilityHint = "Opens Settings"
+        scene.addChild(node)
+        let element = view.accessibilityElement(for: node)
+        expect(element.accessibilityAttributedLabel?.string) == "Swipe with 2 fingers"
+
+        node.spoken = "Swipe with 3 fingers"
+
+        expect(element.accessibilityLabel) == "Swipe with 3 fingers"
+        expect(element.accessibilityValue) == "Swipe with 3 fingers"
+        expect(element.accessibilityHint) == "Swipe with 3 fingers"
+        for attributed in [
+          element.accessibilityAttributedLabel, element.accessibilityAttributedValue,
+          element.accessibilityAttributedHint,
+        ] {
+          expect(attributed?.string ?? "Swipe with 3 fingers") == "Swipe with 3 fingers"
+        }
+        _ = window
+      }
+      it("passes on how a text is to be spoken") {
+        let (scene, view, window) = makePresentedScene()
+        let node = addControl("Code", to: scene)
+        let spelledOut = NSAttributedString(
+          string: "A1B2", attributes: [.accessibilitySpeechSpellOut: true])
+        node.accessibilityAttributedLabel = spelledOut
+        node.accessibilityAttributedValue = spelledOut
+        node.accessibilityAttributedHint = spelledOut
+        let element = view.accessibilityElement(for: node)
+
+        expect(element.accessibilityAttributedLabel) == spelledOut
+        expect(element.accessibilityAttributedValue) == spelledOut
+        expect(element.accessibilityAttributedHint) == spelledOut
+        _ = window
+      }
       it("says what few nodes say, too") {
         let (scene, view, window) = makePresentedScene()
         let node = addControl("Log", to: scene)
@@ -842,6 +882,24 @@ private final class OverlayView: UIView {
   @available(iOS 18.0, *)
   override func accessibilityHitTest(_ point: CGPoint, event: UIEvent?) -> Any? {
     bounds.contains(point) ? self : nil
+  }
+}
+
+/// A node whose class has its own answer to what VoiceOver reads.
+private final class SpokenNode: SKSpriteNode {
+  var spoken: String?
+
+  override var accessibilityLabel: String? {
+    get { spoken ?? super.accessibilityLabel }
+    set { super.accessibilityLabel = newValue }
+  }
+  override var accessibilityValue: String? {
+    get { spoken ?? super.accessibilityValue }
+    set { super.accessibilityValue = newValue }
+  }
+  override var accessibilityHint: String? {
+    get { spoken ?? super.accessibilityHint }
+    set { super.accessibilityHint = newValue }
   }
 }
 

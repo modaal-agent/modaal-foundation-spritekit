@@ -119,12 +119,13 @@ scene is presented, until you assign `nil`.
 
 **A stand-in passes on what its node says** at that moment: label, value, hint,
 traits, identifier, frame, path, actions and the other properties that describe an
-element. A bare `SKNode` has no size, so its stand-in takes the rect around its
-children. VoiceOver's gestures go to the node. As for any element, the custom
-actions and rotors of the nodes around it are offered too, and an escape, a magic
-tap or a scroll is passed on to those nodes until one handles it. What describes a
-container (`accessibilityContainerType`, `accessibilityNavigationStyle`) and the
-drag and drop descriptors are not passed on.
+element. A class that overrides `accessibilityLabel` is asked on every read, also
+where a label was assigned to the node before. A bare `SKNode` has no size, so its
+stand-in takes the rect around its children. VoiceOver's gestures go to the node. As
+for any element, the custom actions and rotors of the nodes around it are offered
+too, and an escape, a magic tap or a scroll is passed on to those nodes until one
+handles it. What describes a container (`accessibilityContainerType`,
+`accessibilityNavigationStyle`) and the drag and drop descriptors are not passed on.
 
 `Button`, `Slider`, `CheckboxNode`, `ProgressBarNode` and `ThemedLabel` in
 `ModaalSpriteKitSupport` are elements by themselves; give each control an

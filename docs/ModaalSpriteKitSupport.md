@@ -303,8 +303,9 @@ from stored state without the change echoing back into the service that stored
 it. `valuePublisher` replays the current value on subscribe.
 
 VoiceOver treats it as `.adjustable`: one swipe moves 10% of the range, the
-value reads as a percentage, and the reported frame is the whole touch strip.
-As with `Button`, set `accessibilityLabel` and `accessibilityIdentifier`.
+value reads as a percentage until you assign one, and the reported frame is the
+whole touch strip. As with `Button`, set `accessibilityLabel` and
+`accessibilityIdentifier`.
 
 Gallery: `Examples/ControlsGallery`, Slider & Progress screen for the textured
 one — it drives a `ProgressBarNode`, and the buttons move both without the quiet
@@ -567,8 +568,9 @@ takes it out of the accessibility tree with a `.layoutChanged` post on the edge,
 exactly as `Button` does.
 
 The accessibility value strings are `"unchecked"`, `"checked"` and `"mixed"`,
-in English, since this module has no bundle to localize against. Localize them
-at the call site.
+in English, since this module has no bundle to localize against. In another
+language, assign `accessibilityValue` from the sink of `statePublisher`; an
+assigned value is read in place of the box's own.
 
 Gallery: `Examples/ControlsGallery`, Checkbox screen.
 

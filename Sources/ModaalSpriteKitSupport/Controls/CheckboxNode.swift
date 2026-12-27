@@ -24,7 +24,8 @@ import UIKit
 /// The control registers as an accessibility element with the `.button` trait,
 /// gains `.selected` while checked, and reads its state as its
 /// `accessibilityValue`. Those value strings are English, since this module has
-/// no bundle to localize against; localize them at the call site.
+/// no bundle to localize against; an app in another language assigns its own on
+/// each change.
 public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
 
   public enum CheckState {
@@ -149,15 +150,17 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
     set { super.accessibilityElementsHidden = newValue }
   }
 
+  /// The value that was assigned, or else the state in English.
   public override var accessibilityValue: String? {
     get {
+      if let assignedAccessibilityValue { return assignedAccessibilityValue }
       switch state {
       case .unchecked: return "unchecked"
       case .checked: return "checked"
       case .mixed: return "mixed"
       }
     }
-    set { super.accessibilityValue = newValue }
+    set { assignedAccessibilityValue = newValue }
   }
 
   /// A VoiceOver activation is a tap: same cycle, same notification.
@@ -230,6 +233,7 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
 
   private let changeSubject = PassthroughSubject<CheckState, Never>()
   private let touchArea = TouchAreaNode()
+  private var assignedAccessibilityValue: String?
   private var trackedTouch: UITouch?
 
   private var hitRect: CGRect {

@@ -42,7 +42,7 @@ final class NodeAccessibilityElement: UIAccessibilityElement {
   }
 
   override var accessibilityAttributedLabel: NSAttributedString? {
-    get { node?.accessibilityAttributedLabel }
+    get { current(node?.accessibilityAttributedLabel, for: node?.accessibilityLabel) }
     set { node?.accessibilityAttributedLabel = newValue }
   }
 
@@ -52,7 +52,7 @@ final class NodeAccessibilityElement: UIAccessibilityElement {
   }
 
   override var accessibilityAttributedValue: NSAttributedString? {
-    get { node?.accessibilityAttributedValue }
+    get { current(node?.accessibilityAttributedValue, for: node?.accessibilityValue) }
     set { node?.accessibilityAttributedValue = newValue }
   }
 
@@ -62,7 +62,7 @@ final class NodeAccessibilityElement: UIAccessibilityElement {
   }
 
   override var accessibilityAttributedHint: NSAttributedString? {
-    get { node?.accessibilityAttributedHint }
+    get { current(node?.accessibilityAttributedHint, for: node?.accessibilityHint) }
     set { node?.accessibilityAttributedHint = newValue }
   }
 
@@ -223,6 +223,16 @@ final class NodeAccessibilityElement: UIAccessibilityElement {
   }
 
   // MARK: - Private
+
+  /// `text`, unless the node's own words have changed since it was assigned.
+  ///
+  /// UIKit keeps an assigned text with its attributes and answers with it. A
+  /// node type that overrides the plain property is not asked, and VoiceOver
+  /// takes the attributed text before the plain one.
+  private func current(
+    _ text: NSAttributedString?, for words: String?) -> NSAttributedString? {
+      text?.string == words ? text : nil
+    }
 
   /// What the node has, then what each node around it has.
   private func collected<Item>(_ items: (SKNode) -> [Item]?) -> [Item]? {

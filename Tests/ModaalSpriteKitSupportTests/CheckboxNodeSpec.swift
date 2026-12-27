@@ -250,6 +250,15 @@ final class CheckboxNodeSpec: QuickSpec {
         sut.setState(.mixed)
         expect(sut.accessibilityValue) == "mixed"
       }
+      it("reads the value it was assigned, for an app in another language") {
+        let sut = makeSUT()
+
+        sut.accessibilityValue = "aus"
+        expect(sut.accessibilityValue) == "aus"
+
+        sut.accessibilityValue = nil
+        expect(sut.accessibilityValue) == "unchecked"
+      }
       it("carries the selected trait only while checked") {
         let sut = makeSUT()
         expect(sut.accessibilityTraits.contains(.selected)) == false
