@@ -153,7 +153,7 @@ Scripts/test.sh
 TEST_DESTINATION='platform=iOS Simulator,name=iPhone 17 Pro' Scripts/test.sh
 ```
 
-439 tests across three suites, plus 71 in the example app's own package and three
+446 tests across three suites, plus 71 in the example app's own package and four
 UI tests of the running app
 ([`Examples/ControlsGallery/Scripts/test.sh`](Examples/ControlsGallery/Scripts/test.sh),
 which CI runs as a second job). The texture-atlas fixture they read is generated

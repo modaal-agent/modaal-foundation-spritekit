@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.1.5] — 2026-12-27
+
+Source-compatible: every 0.1.4 call site compiles unchanged. A control takes the
+touches inside its `touchBounds`, and VoiceOver reads what a node says now.
+
+### Upgrading
+
+Where a control has `touchBounds` larger than its artwork:
+
+- **Look at what lies behind the area.** A touch there is the control's now. It
+  went to the node behind it before.
+- **Look at a layout that measures the control with
+  `calculateAccumulatedFrame()`.** The frame includes the area.
+
+### Fixed
+
+- **`touchBounds` of `Button`, `Slider` and `CheckboxNode` takes touches beside the
+  artwork** (`ModaalSpriteKitSupport`). SpriteKit sent a control only the touches on
+  its own frame, so a larger area changed the control's accessibility frame and
+  nothing else.
+- **VoiceOver reads a label that has changed** (`ModaalSpriteKitUtils`), and so do UI
+  tests. For a node whose class overrides `accessibilityLabel`, an
+  `AccessibleSKView` gave the text that was assigned to the node before. The same
+  held for the value and the hint.
+- **`CheckboxNode` and `Slider` keep an assigned `accessibilityValue`**
+  (`ModaalSpriteKitSupport`), so an app in another language says its own word for
+  "checked". Assign it on each change; `nil` brings the control's own back.
+
 ## [0.1.4] — 2026-12-26
 
 Additive and source-compatible. VoiceOver and UI tests find the controls of a
