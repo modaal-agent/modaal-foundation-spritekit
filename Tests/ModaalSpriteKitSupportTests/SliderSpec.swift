@@ -242,6 +242,15 @@ final class SliderSpec: QuickSpec {
         expect(makeSUT(value: 0.35).accessibilityValue) == "35%"
         expect(makeSUT(value: 1).accessibilityValue) == "100%"
       }
+      it("reads the value it was assigned, for a unit of the app's own") {
+        let sut = makeSUT(value: 0.35)
+
+        sut.accessibilityValue = "Speed 35"
+        expect(sut.accessibilityValue) == "Speed 35"
+
+        sut.accessibilityValue = nil
+        expect(sut.accessibilityValue) == "35%"
+      }
       it("moves a tenth of the range per swipe, and notifies") {
         let sut = makeSUT(value: 0.5)
         var received = [CGFloat]()
@@ -280,6 +289,13 @@ final class SliderSpec: QuickSpec {
 
         expect(sut.state) == .dragging
         expect(sut.value) == 1
+      }
+      it("is where touches reach the slider, beyond its strip too") {
+        let sut = makeSUT()
+        expect(isTouched(sut, at: CGPoint(x: 0, y: 100))) == false
+
+        sut.touchBounds = CGRect(x: -150, y: -150, width: 300, height: 300)
+        expect(isTouched(sut, at: CGPoint(x: 0, y: 100))) == true
       }
     } // context("touchBounds")
 

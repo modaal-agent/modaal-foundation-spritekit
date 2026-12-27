@@ -222,6 +222,22 @@ private func makeImage(size: CGSize, draw: (CGContext) -> Void) -> UIImage {
   }
 }
 
+/// Whether a touch at `point`, in `control`'s own coordinates, is for `control`.
+///
+/// SpriteKit looks for the node on top at a point before any control is asked,
+/// and `atPoint(_:)` is that search. Calling a control's press handling directly,
+/// as the other tests do, leaves this step out.
+@MainActor
+func isTouched(_ control: SKNode, at point: CGPoint) -> Bool {
+  let scene = SKScene(size: CGSize(width: 1000, height: 1000))
+  control.position = CGPoint(x: 500, y: 500)
+  scene.addChild(control)
+  defer { control.removeFromParent() }
+
+  let found = scene.atPoint(scene.convert(point, from: control))
+  return found === control || found.inParentHierarchy(control)
+}
+
 /// How many lines of text `label` actually draws.
 ///
 /// Counted from the rendered pixels rather than from `calculateAccumulatedFrame()`:

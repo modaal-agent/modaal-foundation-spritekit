@@ -52,7 +52,12 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
   ///
   /// `nil` uses the sprite's own frame. Set a larger rect to give small
   /// artwork a comfortable target.
-  public var touchBounds: CGRect?
+  ///
+  /// The area is a clear node inside the button, at the button's own depth, so
+  /// `calculateAccumulatedFrame()` includes it.
+  public var touchBounds: CGRect? {
+    didSet { touchArea.cover(touchBounds, of: self) }
+  }
 
   /// A sprite behind the button that can be hidden while pressed, so the button
   /// reads as sinking into the page.
@@ -238,6 +243,7 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
   // MARK: - Private
 
   private let content = SKSpriteNode()
+  private let touchArea = TouchAreaNode()
   private let stateSubject = PassthroughSubject<State, Never>()
   private var textures = [State: SKTexture?]()
   private var trackedTouch: UITouch?

@@ -16,13 +16,15 @@ if [ -n "${TEST_DESTINATION:-}" ]; then
 fi
 
 UDID="$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
+import itertools, json, sys
 
 best = None
 for runtime, devices in json.load(sys.stdin)["devices"].items():
     if ".SimRuntime.iOS-" not in runtime:
         continue
-    version = tuple(int(part) for part in runtime.rsplit("iOS-", 1)[1].split("-"))
+    # A runtime made for one device goes on after the version: "27-2-iPhone19-4".
+    parts = runtime.rsplit("iOS-", 1)[1].split("-")
+    version = tuple(int(part) for part in itertools.takewhile(str.isdigit, parts))
     for device in devices:
         if device.get("isAvailable") and device["name"].startswith("iPhone"):
             if best is None or version > best[0]:

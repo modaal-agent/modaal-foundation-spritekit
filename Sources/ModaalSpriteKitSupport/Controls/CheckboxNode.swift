@@ -24,7 +24,8 @@ import UIKit
 /// The control registers as an accessibility element with the `.button` trait,
 /// gains `.selected` while checked, and reads its state as its
 /// `accessibilityValue`. Those value strings are English, since this module has
-/// no bundle to localize against; localize them at the call site.
+/// no bundle to localize against; an app in another language assigns its own on
+/// each change.
 public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
 
   public enum CheckState {
@@ -43,7 +44,12 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
   /// `nil` uses the node's `size`. Artwork smaller than the 44 pt minimum
   /// target needs this widened, rather than the texture padded with transparent
   /// pixels.
-  public var touchBounds: CGRect?
+  ///
+  /// The area is a clear node inside the box, at the box's own depth, so
+  /// `calculateAccumulatedFrame()` includes it.
+  public var touchBounds: CGRect? {
+    didSet { touchArea.cover(touchBounds, of: self) }
+  }
 
   // MARK: - State
 
@@ -144,15 +150,17 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
     set { super.accessibilityElementsHidden = newValue }
   }
 
+  /// The value that was assigned, or else the state in English.
   public override var accessibilityValue: String? {
     get {
+      if let assignedAccessibilityValue { return assignedAccessibilityValue }
       switch state {
       case .unchecked: return "unchecked"
       case .checked: return "checked"
       case .mixed: return "mixed"
       }
     }
-    set { super.accessibilityValue = newValue }
+    set { assignedAccessibilityValue = newValue }
   }
 
   /// A VoiceOver activation is a tap: same cycle, same notification.
@@ -224,6 +232,8 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
   let mixedTexture: SKTexture?
 
   private let changeSubject = PassthroughSubject<CheckState, Never>()
+  private let touchArea = TouchAreaNode()
+  private var assignedAccessibilityValue: String?
   private var trackedTouch: UITouch?
 
   private var hitRect: CGRect {

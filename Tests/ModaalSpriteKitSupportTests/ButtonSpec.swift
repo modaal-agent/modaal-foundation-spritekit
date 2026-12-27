@@ -244,6 +244,24 @@ final class ButtonSpec: QuickSpec {
 
         expect(fired) == 1
       }
+      it("is where touches reach the button, beyond its artwork too") {
+        let sut = makeSUT()
+        let above = CGPoint(x: 0, y: 80)
+        expect(isTouched(sut, at: above)) == false
+
+        sut.touchBounds = CGRect(x: -100, y: -100, width: 200, height: 200)
+        expect(isTouched(sut, at: above)) == true
+        expect(isTouched(sut, at: CGPoint(x: 0, y: 101))) == false
+
+        // Off centre, and in place of the area before.
+        sut.touchBounds = CGRect(x: -50, y: -100, width: 100, height: 125)
+        expect(isTouched(sut, at: CGPoint(x: 0, y: -99))) == true
+        expect(isTouched(sut, at: above)) == false
+
+        sut.touchBounds = nil
+        expect(isTouched(sut, at: CGPoint(x: 0, y: -99))) == false
+        expect(isTouched(sut, at: inside)) == true
+      }
     } // context("touchBounds")
 
     context("state publisher") {

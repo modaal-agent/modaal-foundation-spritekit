@@ -250,6 +250,15 @@ final class CheckboxNodeSpec: QuickSpec {
         sut.setState(.mixed)
         expect(sut.accessibilityValue) == "mixed"
       }
+      it("reads the value it was assigned, for an app in another language") {
+        let sut = makeSUT()
+
+        sut.accessibilityValue = "aus"
+        expect(sut.accessibilityValue) == "aus"
+
+        sut.accessibilityValue = nil
+        expect(sut.accessibilityValue) == "unchecked"
+      }
       it("carries the selected trait only while checked") {
         let sut = makeSUT()
         expect(sut.accessibilityTraits.contains(.selected)) == false
@@ -293,6 +302,13 @@ final class CheckboxNodeSpec: QuickSpec {
         sut.pressEnded(touch: touch, at: CGPoint(x: 50, y: 50))
 
         expect(sut.state) == .checked
+      }
+      it("is where touches reach the box, beyond its artwork too") {
+        let sut = makeSUT()
+        expect(isTouched(sut, at: CGPoint(x: 50, y: 50))) == false
+
+        sut.touchBounds = CGRect(x: -60, y: -60, width: 120, height: 120)
+        expect(isTouched(sut, at: CGPoint(x: 50, y: 50))) == true
       }
     } // context("touchBounds")
   }
