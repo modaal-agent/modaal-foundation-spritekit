@@ -43,7 +43,12 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
   /// `nil` uses the node's `size`. Artwork smaller than the 44 pt minimum
   /// target needs this widened, rather than the texture padded with transparent
   /// pixels.
-  public var touchBounds: CGRect?
+  ///
+  /// The area is a clear node inside the box, at the box's own depth, so
+  /// `calculateAccumulatedFrame()` includes it.
+  public var touchBounds: CGRect? {
+    didSet { touchArea.cover(touchBounds, of: self) }
+  }
 
   // MARK: - State
 
@@ -224,6 +229,7 @@ public final class CheckboxNode: SKSpriteNode, UIAccessibilityIdentification {
   let mixedTexture: SKTexture?
 
   private let changeSubject = PassthroughSubject<CheckState, Never>()
+  private let touchArea = TouchAreaNode()
   private var trackedTouch: UITouch?
 
   private var hitRect: CGRect {

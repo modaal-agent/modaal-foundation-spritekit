@@ -294,6 +294,13 @@ final class CheckboxNodeSpec: QuickSpec {
 
         expect(sut.state) == .checked
       }
+      it("is where touches reach the box, beyond its artwork too") {
+        let sut = makeSUT()
+        expect(isTouched(sut, at: CGPoint(x: 50, y: 50))) == false
+
+        sut.touchBounds = CGRect(x: -60, y: -60, width: 120, height: 120)
+        expect(isTouched(sut, at: CGPoint(x: 50, y: 50))) == true
+      }
     } // context("touchBounds")
   }
 }

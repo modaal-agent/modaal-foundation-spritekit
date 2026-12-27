@@ -281,6 +281,13 @@ final class SliderSpec: QuickSpec {
         expect(sut.state) == .dragging
         expect(sut.value) == 1
       }
+      it("is where touches reach the slider, beyond its strip too") {
+        let sut = makeSUT()
+        expect(isTouched(sut, at: CGPoint(x: 0, y: 100))) == false
+
+        sut.touchBounds = CGRect(x: -150, y: -150, width: 300, height: 300)
+        expect(isTouched(sut, at: CGPoint(x: 0, y: 100))) == true
+      }
     } // context("touchBounds")
 
     context("built from textures") {

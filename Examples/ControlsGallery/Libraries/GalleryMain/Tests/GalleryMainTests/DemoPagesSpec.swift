@@ -85,7 +85,8 @@ final class DemoPagesSpec: QuickSpec {
         // Drawn from the same rect, so the outline cannot drift from the area
         // it illustrates. `SKShapeNode.frame` is the stroke's bounds, so it
         // exceeds the path by the 2 pt line width on each side.
-        let outline = wide?.childNode(withName: "buttons.boundsOutline") as? SKShapeNode
+        let outline = sut.childNode(withName: "buttons.boundsOutline") as? SKShapeNode
+        expect(outline?.position) == wide?.position
         expect(outline?.frame.size.width).to(beCloseTo(140, within: 4))
         expect(outline?.frame.size.height).to(beCloseTo(108, within: 4))
       }

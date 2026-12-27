@@ -6,7 +6,8 @@ import XCTest
 /// What iOS finds when it reads the running gallery's elements.
 ///
 /// The specs run in a test host without the accessibility runtime, where
-/// nothing reads elements and nothing is kept. Here the UI test is the reader.
+/// nothing reads elements and nothing is kept. Here the UI test is the reader,
+/// and its touches go through SpriteKit as a finger's do.
 final class AccessibilityUITests: XCTestCase {
 
   private var app: XCUIApplication!
@@ -67,5 +68,33 @@ final class AccessibilityUITests: XCTestCase {
     let heading = app.descendants(matching: .any)["gallery.labels.heading"]
     XCTAssertTrue(heading.waitForExistence(timeout: 10))
     XCTAssertEqual(heading.label, "LEVEL ONE")
+  }
+
+  /// An element's frame is the control's touch area, so what VoiceOver outlines
+  /// is what a finger may touch.
+  func testATouchBesideTheArtworkReachesTheControl() {
+    app.launch()
+    let buttonsPage = app.buttons["gallery.home.buttons"]
+    XCTAssertTrue(buttonsPage.waitForExistence(timeout: 30))
+    buttonsPage.tap()
+
+    // 88×88 points of picture in the middle of 140×108.
+    let button = app.buttons["gallery.buttons.bounds"]
+    XCTAssertTrue(button.waitForExistence(timeout: 10))
+    button.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+    XCTAssertTrue(app.staticTexts["1 tap"].waitForExistence(timeout: 5))
+    button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+    XCTAssertTrue(app.staticTexts["2 taps"].waitForExistence(timeout: 5))
+    app.buttons["gallery.buttons.back"].tap()
+
+    let checkboxPage = app.buttons["gallery.home.checkbox"]
+    XCTAssertTrue(checkboxPage.waitForExistence(timeout: 10))
+    checkboxPage.tap()
+
+    // 56×56 points of picture in the middle of 88×88.
+    let box = app.buttons["gallery.checkbox.box"]
+    XCTAssertTrue(box.waitForExistence(timeout: 10))
+    box.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+    XCTAssertTrue(app.staticTexts["Sound effects: on"].waitForExistence(timeout: 5))
   }
 }

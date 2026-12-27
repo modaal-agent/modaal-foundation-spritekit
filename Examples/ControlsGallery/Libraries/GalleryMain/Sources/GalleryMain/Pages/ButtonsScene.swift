@@ -108,8 +108,11 @@ final class ButtonsScene: DemoScene {
 
   override func buildContent() {
     addChild(statesButton)
+    // Behind the button rather than inside it. A touch on a node inside a
+    // button is the button's, so an outline there would widen the hit area by
+    // itself and show nothing about `touchBounds`.
+    addChild(boundsOutline)
     addChild(boundsButton)
-    boundsButton.addChild(boundsOutline)
     addChild(disabledButton)
     addChild(toggleButton)
     addChild(tapCounter)
@@ -124,6 +127,7 @@ final class ButtonsScene: DemoScene {
     let row = area.midY + 40
     statesButton.position = CGPoint(x: area.midX - 130, y: row)
     boundsButton.position = CGPoint(x: area.midX, y: row)
+    boundsOutline.position = boundsButton.position
     disabledButton.position = CGPoint(x: area.midX + 130, y: row)
 
     tapCounter.position = CGPoint(x: area.midX, y: row - 96)

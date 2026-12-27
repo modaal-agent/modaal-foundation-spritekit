@@ -85,7 +85,12 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
   // MARK: - Configuration
 
   /// Hit area in the slider's own coordinates. `nil` uses the node's `size`.
-  public var touchBounds: CGRect?
+  ///
+  /// The area is a clear node inside the slider, at the slider's own depth, so
+  /// `calculateAccumulatedFrame()` includes it.
+  public var touchBounds: CGRect? {
+    didSet { touchArea.cover(touchBounds, of: self) }
+  }
 
   // MARK: - State
 
@@ -462,6 +467,7 @@ public final class Slider: SKSpriteNode, UIAccessibilityIdentification {
 
   private let chrome: Chrome
   private let changeSubject = PassthroughSubject<CGFloat, Never>()
+  private let touchArea = TouchAreaNode()
   private var trackHeight: CGFloat
   private var thumbSize: CGSize
   private var trackedTouch: UITouch?

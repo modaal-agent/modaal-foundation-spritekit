@@ -208,7 +208,10 @@ public final class Button: SKSpriteNode, UIAccessibilityIdentification {
 
 A touch-handling sprite with per-state textures and a state publisher. Set
 `touchBounds` to accept touches outside the sprite's own frame — the usual case
-is a small glyph that needs a finger-sized target.
+is a small glyph that needs a finger-sized target. The area is a clear node inside
+the button, at the button's own depth: `calculateAccumulatedFrame()` includes it,
+and a touch on it is the button's also where another control is drawn beneath.
+`Slider` and `CheckboxNode` work the same way.
 
 The button registers itself with VoiceOver and UI automation: it is an
 accessibility element with the `.button` trait, its `accessibilityFrame` is the

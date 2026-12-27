@@ -111,9 +111,10 @@ generates the project, builds the app and runs its UI tests, then runs the
 committed under
 `Libraries/GalleryMain/Tests/GalleryMainTests/ReferenceScreenshots/`.
 
-The UI tests cover what needs iOS to read the elements: a scene that was read is
-freed once it has left the screen, an open panel hides the controls behind it, and
-a heading is found by its identifier and reads as its text. They launch the app
+The UI tests cover what needs iOS to read the elements or to deliver a touch: a
+scene that was read is freed once it has left the screen, an open panel hides the
+controls behind it, a heading is found by its identifier and reads as its text, and
+a touch beside a control's artwork reaches the control. They launch the app
 with `-ChecksLeftScenes YES`, which stops it when a scene is still in memory a
 second after it left, so a scene that is held is reported as a crash of the app.
 
