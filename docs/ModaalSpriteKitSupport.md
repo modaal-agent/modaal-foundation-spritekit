@@ -39,10 +39,29 @@ bundle is never found: the atlas comes back empty and every sprite draws as a
 red X. With the bundle in the descriptor, artwork can live in `.module` beside
 the code that uses it.
 
-The format is a TexturePacker export: `<Name>.<page>.pvr` pages next to
-`<Name>.<page>.json` name maps, numbered from 1. Pages must be **uncompressed
-RGBA8888 PVR v3, premultiplied, sRGB** — anything else throws rather than
-drawing wrong.
+The format is a TexturePacker export: `<Name>.<page>.json` name maps, numbered
+from 1, next to the page files they name. A page is a **PVR v3 container,
+premultiplied, sRGB**, in one of the forms below — anything else throws rather
+than drawing wrong.
+
+| Page file | Its pixels | Drawn |
+| --- | --- | --- |
+| `<Name>.<page>.pvr.lzfse` | RGBA8888, packed with LZFSE | as the artwork is |
+| `<Name>.<page>.pvr.lzfse` | ASTC 4×4 blocks, packed with LZFSE | close to the artwork |
+| `<Name>.<page>.pvr` | either of the two, not packed | the same |
+
+The form decides how large the app is and how long a page takes to load. It does
+not change what a loaded page costs: SpriteKit keeps width × height × 4 bytes of
+it in every form. While a packed page loads, its unpacked pixels need that much
+once more; the loader gives it back before it takes the next page.
+
+[`atlaspack`](https://github.com/modaal-agent/atlaspack) writes packed pages from
+its version 0.2.0 on. Such a page is one LZFSE stream, and the stream's first
+block is an uncompressed one that holds the container's header and nothing else:
+the loader checks the header before it unpacks the pixels. Apple's
+`compression_tool -decode -a lzfse` gives back the `.pvr`. A page that
+`compression_tool -encode` packed is refused, because its header is packed with
+the pixels.
 
 ```swift
 let atlas = try TextureAtlasLoader().loadAtlas(

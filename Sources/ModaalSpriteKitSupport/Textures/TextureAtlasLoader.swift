@@ -7,11 +7,11 @@ import SpriteKit
 /// Loads sprite atlases from any bundle, in the committed page + name-map
 /// format that `atlaspack` produces and validates.
 ///
-/// An atlas is an ordered set of `(page, map)` pairs — `<Name>.1.pvr` with
-/// `<Name>.1.json`, then `.2`, and so on — discovered by counting up from 1
-/// until a page is missing. Multiple pages exist because a packer splits an
-/// atlas that outgrows one page, and a loader that handled only the first would
-/// lose the rest silently.
+/// An atlas is an ordered set of `(page, map)` pairs — `<Name>.1.json` with the
+/// page it names, then `.2`, and so on — discovered by counting up from 1 until a
+/// map is missing. Multiple pages exist because a packer splits an atlas that
+/// outgrows one page, and a loader that handled only the first would lose the
+/// rest silently.
 public struct TextureAtlasLoader: TextureAtlasLoading, Sendable {
 
   public init() {}

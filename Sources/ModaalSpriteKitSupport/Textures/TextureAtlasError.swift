@@ -26,7 +26,8 @@ public enum TextureAtlasError: Error, Equatable, Sendable {
   /// The map is not the JSON this loader understands.
   case malformedMap(file: String, reason: String)
 
-  /// The page is not an uncompressed RGBA8888 PVR v3 container.
+  /// The page is not a PVR v3 container with RGBA8888 pixels or ASTC 4×4 blocks,
+  /// plain or packed with LZFSE.
   case unsupportedPage(file: String, reason: String)
 
   /// The map's `meta.size` disagrees with the page's own header.
@@ -52,7 +53,8 @@ extension TextureAtlasError: CustomStringConvertible {
     case let .atlasNotFound(name, bundle):
       return """
         Sprite atlas '\(name)' was not found in \(bundle). Expected '\(name).1.json' \
-        and '\(name).1.pvr' — check they are listed in the package's resources.
+        and the page it names, '\(name).1.pvr.lzfse' or '\(name).1.pvr' — check they \
+        are listed in the package's resources.
         """
 
     case let .unreadable(file, reason):
@@ -63,9 +65,9 @@ extension TextureAtlasError: CustomStringConvertible {
 
     case let .unsupportedPage(file, reason):
       return """
-        Sprite atlas page '\(file)' is not usable: \(reason). Pages must be \
-        uncompressed RGBA8888 in a PVR v3 container — run the source image \
-        through `atlaspack convert`.
+        Sprite atlas page '\(file)' is not usable: \(reason). Pages are PVR v3 \
+        containers with RGBA8888 pixels or ASTC 4×4 blocks, plain or packed with \
+        LZFSE — run the source image through `atlaspack convert`.
         """
 
     case let .pageSizeMismatch(file, map, page):

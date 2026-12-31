@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE file for details.
 
 @testable import ModaalSpriteKitSupport
+import Foundation
 import Nimble
 import Quick
 import SpriteKit
@@ -22,33 +23,43 @@ final class AtlasRenderFidelitySpec: QuickSpec {
 
     var atlas: LoadedAtlas!
 
-    beforeEach {
-      atlas = try? TextureAtlasLoader().loadAtlas(AtlasFixture.descriptor())
-      expect(atlas).toNot(beNil(), description: "fixture atlas failed to load")
+    /// Load the fixture, or a copy of it whose pages are stored in `form`.
+    func load(_ form: PageForm? = nil) throws {
+      let copy = try form.map {
+        try AtlasFixture.bundleDescriptor(at: AtlasFixture.copiedAtlas(form: $0))
+      }
+      atlas = try TextureAtlasLoader().loadAtlas(copy ?? AtlasFixture.descriptor())
     }
 
-    /// Render the sprite at its authored size and demand it equals the source.
+    beforeEach { try load() }
+
+    /// Render the sprite at its authored size and compare it with the source.
     ///
     /// The logical size is the *authored* size, so a trimmed sprite renders
     /// larger than its packed content and reproduces the original file,
     /// transparent margin included. An anchoring error then shows up as a
     /// shifted image rather than a cropped one.
-    func expectRendersLikeSource(
-      _ name: String, sourceFile: String? = nil, line: UInt = #line) {
+    func rendered(
+      _ name: String, sourceFile: String? = nil, line: UInt = #line) -> RenderComparison? {
       guard let node = atlas.spriteNode(for: name) else {
         fail("no sprite named '\(name)'", line: line)
-        return
+        return nil
       }
       guard let source = AtlasFixture.sourceBitmap(sourceFile ?? name) else {
         fail("no source artwork for '\(sourceFile ?? name)'", line: line)
-        return
+        return nil
       }
 
       expect(node.logicalSize).to(
         equal(CGSize(width: source.width, height: source.height)),
         description: "logical size must be the authored size")
+      return compare(node, size: node.logicalSize, to: source)
+    }
 
-      let result = compare(node, size: node.logicalSize, to: source)
+    /// Demand that the sprite renders as its source does, to the byte.
+    func expectRendersLikeSource(
+      _ name: String, sourceFile: String? = nil, line: UInt = #line) {
+      guard let result = rendered(name, sourceFile: sourceFile, line: line) else { return }
       expect(result.direct).to(
         equal(0),
         description: "'\(name)' must render byte-identical to its source — \(result)")
@@ -102,5 +113,29 @@ final class AtlasRenderFidelitySpec: QuickSpec {
         expectRendersLikeSource("second_page")
       }
     } // context("a sprite on the second page")
+
+    context("an atlas in another form") {
+      let sprites = ["flat", "spun", "padded", "spun_padded", "second_page"]
+
+      it("renders byte-identical to the artwork from packed pages") {
+        try load(.lzfse)
+        for name in sprites { expectRendersLikeSource(name) }
+      }
+
+      it("renders close to the artwork from ASTC blocks, and the right way up") {
+        // Blocks keep what their pixels have in common, so a picture comes back
+        // close to what it was. The fixture's steep ramps are hard for them; the
+        // turned and flipped sprites are still far from the source.
+        for form in [PageForm.astc, .plainASTC] {
+          try load(form)
+          for name in sprites {
+            guard let result = rendered(name) else { continue }
+            expect(result.direct).to(beLessThan(6), description: "'\(name)' — \(result)")
+            expect(result.flipped).to(
+              beGreaterThan(3 * (result.direct ?? 255)), description: "'\(name)' — \(result)")
+          }
+        }
+      }
+    } // context("an atlas in another form")
   }
 }
