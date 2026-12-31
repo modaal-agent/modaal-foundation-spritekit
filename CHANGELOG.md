@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.6] — 2026-12-31
+
+Additive and source-compatible: every 0.1.5 call site compiles unchanged. An atlas
+can ship compressed pages, which make the installed app smaller.
+
+### Upgrading
+
+Pages that an app has already load as before. To ship compressed ones, update this
+package first and pack the atlases again afterwards: 0.1.5 and older refuse such a
+page with `unsupportedPage`.
+
+### Added
+
+- **Pages packed with LZFSE** (`ModaalSpriteKitSupport`),
+  `<Name>.<page>.pvr.lzfse` beside the name map. The sprites are drawn with the
+  same pixels as from a plain page. For 60 scenes of flat drawings the page files
+  shrink from 3,485 to 69 MiB, for 720 sprites of painted art from 285 to 77.
+- **Pages of ASTC 4×4 blocks** (`ModaalSpriteKitSupport`), plain or packed with
+  LZFSE. Packed, the same page files take 39 and 34 MiB. The sprites are drawn
+  close to the artwork instead of with its exact pixels. The blocks are turned
+  into pixels while the atlas loads, because `SKTexture(data:size:)` takes nothing
+  else, so a loaded page costs the memory of a plain one.
+
 ## [0.1.5] — 2026-12-27
 
 Source-compatible: every 0.1.4 call site compiles unchanged. A control takes the
