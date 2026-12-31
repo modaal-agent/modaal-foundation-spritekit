@@ -68,9 +68,10 @@ curves as `SKActionTimingFunction` values, applied through
 `SKAction.withTimingFunction`. No package dependencies.
 
 **`ModaalSpriteKitSupport`** — a TexturePacker-format atlas loader that reads
-from **any** bundle, which `SKTextureAtlas(named:)` cannot do; it vends rotated
-and trimmed sprites as nodes of their authored size, and its errors name the
-file and the fix. Plus a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
+from **any** bundle, which `SKTextureAtlas(named:)` cannot do; it reads pages
+packed with LZFSE and pages of ASTC blocks, it vends rotated and trimmed sprites
+as nodes of their authored size, and its errors name the file and the fix. Plus
+a game audio pair (`MusicPlaying`, `SoundEffectsPlaying`,
 with persisted volumes and injectable collaborators), and the control slate:
 `Button`, `Slider` and `CheckboxNode` — touch-tracked by identity and registered
 with VoiceOver and UI automation out of the box, with `Slider` drawing from

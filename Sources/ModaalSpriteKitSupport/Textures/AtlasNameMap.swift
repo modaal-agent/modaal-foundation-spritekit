@@ -85,7 +85,8 @@ public struct AtlasFrame: Equatable, Sendable {
   public var isFlat: Bool { !rotated && !trimmed }
 }
 
-/// One page's name map: the `<Atlas>.<n>.json` sitting beside `<Atlas>.<n>.pvr`.
+/// One page's name map: the `<Atlas>.<n>.json` sitting beside the page,
+/// `<Atlas>.<n>.pvr.lzfse` or `<Atlas>.<n>.pvr`.
 ///
 /// A subset of the TexturePacker JSON (hash) format, which free-tex-packer and
 /// Aseprite also emit, plus a `meta.modaal` object recording what the page's
@@ -97,7 +98,7 @@ public struct AtlasNameMap: Equatable, Sendable {
   /// every sprite slightly wrong, and nothing else notices.
   public let size: AtlasSize
 
-  /// The page file this map describes, e.g. `Sprites.1.pvr`.
+  /// The page file this map describes, e.g. `Sprites.1.pvr.lzfse`.
   public let image: String
 
   /// Whether the page's colour channels are premultiplied by alpha.

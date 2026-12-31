@@ -2,11 +2,13 @@
 // Licensed under the MIT License. See LICENSE file for details.
 
 @testable import ModaalSpriteKitSupport
+import AppleTextureEncoder
 import CoreGraphics
 import Foundation
 import ImageIO
 import Metal
 import SpriteKit
+import XCTest
 
 // ============================================================================
 // Support for the atlas tests.
@@ -50,24 +52,29 @@ enum AtlasFixture {
   }
 
   /// A copy of the fixture atlas in a temporary directory, so a test can damage
-  /// a map without touching the one every other test reads.
+  /// a map without touching the one every other test reads. Its pages are stored
+  /// in `form`.
   ///
   /// Returns the directory; delete it yourself.
-  static func copiedAtlas(file: StaticString = #file) throws -> URL {
+  static func copiedAtlas(form: PageForm = .plain) throws -> URL {
     let root = URL(fileURLWithPath: NSTemporaryDirectory())
       .appendingPathComponent("atlas-\(UUID().uuidString)")
     let atlases = root.appendingPathComponent("Atlases")
     try FileManager.default.createDirectory(at: atlases, withIntermediateDirectories: true)
+    let fixture = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
+      .appendingPathComponent("Atlases")
     for page in 1...2 {
-      for ext in ["json", "pvr"] {
-        guard
-          let source = Bundle.module.url(
-            forResource: "Fixture.\(page)", withExtension: ext,
-            subdirectory: "Fixtures/Atlases")
-        else { continue }
-        try FileManager.default.copyItem(
-          at: source, to: atlases.appendingPathComponent("Fixture.\(page).\(ext)"))
-      }
+      let plain = try AtlasPageFile(
+        Data(contentsOf: fixture.appendingPathComponent("Fixture.\(page).pvr")), file: "Fixture")
+      let image = "Fixture.\(page).\(form.fileExtension)"
+      try form.file(plain.pixels(), size: plain.header.size)
+        .write(to: atlases.appendingPathComponent(image))
+      let map = try String(
+        contentsOf: fixture.appendingPathComponent("Fixture.\(page).json"), encoding: .utf8)
+      try map.replacingOccurrences(of: "Fixture.\(page).pvr", with: image)
+        .write(
+          to: atlases.appendingPathComponent("Fixture.\(page).json"), atomically: true,
+          encoding: .utf8)
     }
     return root
   }
@@ -88,6 +95,88 @@ enum AtlasFixture {
     }
     return AtlasDescriptor(name: name, bundle: bundle, subdirectory: "Atlases")
   }
+}
+
+// MARK: - Page files
+
+/// The forms in which a page is stored, written here by the rules of the format
+/// and not with the tool that writes them for a game.
+enum PageForm: String, CaseIterable {
+  case plain, lzfse
+  /// Blocks of ASTC 4×4, packed with LZFSE.
+  case astc
+  /// The same blocks in a plain container.
+  case plainASTC
+
+  var fileExtension: String { isPacked ? "pvr.lzfse" : "pvr" }
+  var isPacked: Bool { self == .lzfse || self == .astc }
+  var format: PVRHeader.PixelFormat { self == .plain || self == .lzfse ? .rgba8888 : .astc4x4 }
+
+  /// A page with these pixels: RGBA, premultiplied, the top row first.
+  func file(_ pixels: Data, size: AtlasSize) throws -> Data {
+    let header = pvrHeader(size, format: format)
+    let stored = format == .astc4x4 ? try astcBlocks(pixels, size: size) : pixels
+    guard isPacked else { return header + stored }
+    return plainLZFSEBlock(header) + (try packed(stored))
+  }
+}
+
+/// A PVR v3 header for a premultiplied sRGB page, with the 15 bytes of metadata
+/// that say that the top row comes first.
+func pvrHeader(_ size: AtlasSize, format: PVRHeader.PixelFormat = .rgba8888) -> Data {
+  var out = Data()
+  func append(_ value: UInt32) {
+    withUnsafeBytes(of: value.littleEndian) { out.append(contentsOf: $0) }
+  }
+  append(PVRHeader.magic)
+  append(PVRHeader.premultipliedFlag)
+  withUnsafeBytes(of: format.rawValue.littleEndian) { out.append(contentsOf: $0) }
+  append(PVRHeader.colourSpaceSRGB)
+  append(0)  // channel type
+  append(UInt32(size.h))  // height precedes width
+  append(UInt32(size.w))
+  append(1)  // depth
+  append(1)  // surfaces
+  append(1)  // faces
+  append(1)  // mip levels
+  append(15)
+  out.append(contentsOf: [0x50, 0x56, 0x52, 0x03, 3, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0])
+  return out
+}
+
+/// An uncompressed block of an LZFSE stream.
+func plainLZFSEBlock(_ bytes: Data) -> Data {
+  var block = Data("bvx-".utf8)
+  withUnsafeBytes(of: UInt32(bytes.count).littleEndian) { block.append(contentsOf: $0) }
+  return block + bytes
+}
+
+func packed(_ bytes: Data) throws -> Data {
+  try (bytes as NSData).compressed(using: .lzfse) as Data
+}
+
+private func astcBlocks(_ pixels: Data, size: AtlasSize) throws -> Data {
+  let encoder = try XCTUnwrap(
+    at_encoder_create(
+      at_texel_format_rgba8_unorm, at_alpha_premultiplied, at_block_format_astc_4x4_ldr,
+      at_alpha_premultiplied, nil))
+  var pixels = [UInt8](pixels)
+  let columns = (size.w + 3) / 4, rows = (size.h + 3) / 4
+  // The encoder writes to a multiple of 16 bytes, as this element type has it.
+  var blocks = [SIMD4<UInt32>](repeating: .zero, count: columns * rows)
+  let error = blocks.withUnsafeMutableBytes { blocks in
+    pixels.withUnsafeMutableBytes { pixels in
+      var from = at_texel_region_t(
+        texels: pixels.baseAddress!,
+        validSize: at_size_t(x: UInt32(size.w), y: UInt32(size.h), z: 1),
+        rowBytes: size.w * 4, sliceBytes: pixels.count)
+      var to = at_block_buffer_t(
+        blocks: blocks.baseAddress!, rowBytes: columns * 16, sliceBytes: blocks.count)
+      return at_encoder_compress_texels(encoder, &from, &to, 0, at_flags_default)
+    }
+  }
+  XCTAssertGreaterThanOrEqual(error, 0, "the texture library made no blocks")
+  return blocks.withUnsafeBytes { Data($0) }
 }
 
 // MARK: - Pixels

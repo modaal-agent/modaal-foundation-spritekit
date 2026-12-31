@@ -15,7 +15,7 @@ import SpriteKit
 public struct AtlasDescriptor: Sendable {
 
   /// The atlas name, without page number or extension: `Sprites` finds
-  /// `Sprites.1.pvr` / `Sprites.1.json`, then `Sprites.2.*`, and so on.
+  /// `Sprites.1.json` and the page it names, then `Sprites.2.json`, and so on.
   public let name: String
 
   /// The bundle holding the pages and maps.
