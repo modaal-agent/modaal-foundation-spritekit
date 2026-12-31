@@ -30,14 +30,12 @@ final class AtlasLoadFootprintSpec: QuickSpec {
   static override func spec() {
 
     context("loading a page") {
-      // Held until the last form is measured: SpriteKit gives a page back some time
-      // after its last use, and the growth of the next one would lack that much.
-      var atlases: [LoadedAtlas] = []
-
-      for form in PageForm.allCases {
-        it("costs about what the page costs, and not a duplicate of it: \(form)") {
-          atlases.append(try expectFootprintOfOnePage(form))
-        }
+      it("costs about what the page costs, and not a duplicate of it, in every form") {
+        // Each atlas is held until the last one is measured: SpriteKit gives a page
+        // back some time after its last use, and the growth of the next one would
+        // lack that much.
+        let atlases = try PageForm.allCases.map(expectFootprintOfOnePage)
+        expect(atlases).to(haveCount(PageForm.allCases.count))
       }
     } // context("loading a page")
 
@@ -70,7 +68,7 @@ final class AtlasLoadFootprintSpec: QuickSpec {
       expect(ratio).to(
         beLessThanOrEqualTo(1.5),
         description: """
-          loading a \(decodedBytes / 1024) KiB page grew the footprint by \
+          loading a \(decodedBytes / 1024) KiB page (\(form)) grew the footprint by \
           \(Int(growth) / 1024) KiB (\(String(format: "%.2f", ratio))×). \
           Something is holding a second copy of the page — the usual cause is \
           a CIImage/CGImage round-trip on the way to SKTexture.
@@ -86,7 +84,7 @@ final class AtlasLoadFootprintSpec: QuickSpec {
         description: """
           the page does not appear to have been made resident at all \
           (grew \(Int(growth) / 1024) KiB for a \(decodedBytes / 1024) KiB \
-          page), so the ceiling above proves nothing.
+          page, \(form)), so the ceiling above proves nothing.
           """)
       expect(atlas.pageTextures).to(haveCount(1))
       expect(atlas.textureNames).to(contain("big"))
