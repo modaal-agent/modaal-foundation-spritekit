@@ -10,13 +10,9 @@ import Quick
 final class AtlasPageFileSpec: QuickSpec {
   static override func spec() {
 
-    /// Soft ramps, as blocks can keep them, on a page that no side of is a
-    /// multiple of four.
+    // No side of the page is a multiple of four.
     let size = AtlasSize(w: 90, h: 61)
-    let pixels = Data(
-      (0..<size.h).flatMap { y in
-        (0..<size.w).flatMap { x in [UInt8(x * 2), UInt8(y * 3), UInt8(200 - x - y), 255] }
-      })
+    let pixels = softRamps(size)
 
     func errorFrom(_ file: Data) -> TextureAtlasError? {
       do {
@@ -90,4 +86,16 @@ final class AtlasPageFileSpec: QuickSpec {
       }
     } // context("a file it cannot use")
   }
+}
+
+/// Soft ramps, as blocks can keep them.
+private func softRamps(_ size: AtlasSize) -> Data {
+  var pixels = Data(capacity: size.w * size.h * 4)
+  for y in 0..<size.h {
+    for x in 0..<size.w {
+      let pixel: [UInt8] = [UInt8(x * 2), UInt8(y * 3), UInt8(200 - x - y), 255]
+      pixels.append(contentsOf: pixel)
+    }
+  }
+  return pixels
 }
